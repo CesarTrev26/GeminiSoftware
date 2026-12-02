@@ -1,18 +1,24 @@
 import { Request, Response } from 'express';
-import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { config } from '../config';
 import { AuthRequest } from '../middleware/auth';
 
-const prisma = new PrismaClient();
+import { prisma } from '../lib/prisma';
+
+// Compared against when the email does not exist, so a wrong email takes as
+// long as a wrong password and accounts cannot be discovered by timing
+const DUMMY_HASH = bcrypt.hashSync('not-a-real-password', 10);
 
 // ============================================
 // LOGIN
 // ============================================
 export const login = async (req: Request, res: Response) => {
   try {
-    const { email, password } = req.body;
+    // Not lowercased: SQLite compares case-sensitively and existing accounts
+    // may have been created with capitals
+    const email = typeof req.body?.email === 'string' ? req.body.email.trim() : '';
+    const password = typeof req.body?.password === 'string' ? req.body.password : '';
     
     if (!email || !password) {
       return res.status(400).json({
@@ -24,6 +30,7 @@ export const login = async (req: Request, res: Response) => {
     const user = await prisma.user.findUnique({ where: { email } });
     
     if (!user) {
+      await bcrypt.compare(password, DUMMY_HASH);
       return res.status(401).json({
         success: false,
         message: 'Credenciales inválidas',
@@ -42,7 +49,7 @@ export const login = async (req: Request, res: Response) => {
     const token = jwt.sign(
       { id: user.id, email: user.email, role: user.role },
       config.jwt.secret,
-      { expiresIn: '7d' }
+      { expiresIn: config.jwt.expiresIn } as jwt.SignOptions
     );
     
     res.json({
@@ -132,10 +139,10 @@ export const updatePassword = async (req: AuthRequest, res: Response) => {
       });
     }
     
-    if (newPassword.length < 6) {
+    if (typeof newPassword !== 'string' || newPassword.length < 8) {
       return res.status(400).json({
         success: false,
-        message: 'La nueva contraseña debe tener al menos 6 caracteres',
+        message: 'La nueva contraseña debe tener al menos 8 caracteres',
       });
     }
     

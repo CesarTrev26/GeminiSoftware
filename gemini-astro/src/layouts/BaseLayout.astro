@@ -1,6 +1,7 @@
 ---
 import '@/styles/global.css';
-import AIChatWrapper from '@/components/AIChatWrapper';
+import ChatLauncher from '@/components/ChatLauncher.astro';
+import { SITE_URL, API_ORIGIN } from '@/lib/config';
 
 interface Props {
   title: string;
@@ -14,29 +15,41 @@ interface Props {
 const {
   title,
   description,
-  image = '/img/og-image.webp',
-  canonicalURL = Astro.url.href,
+  image = '/img/og-image.jpg',
+  canonicalURL = new URL(Astro.url.pathname, SITE_URL).href,
   type = 'website',
   noindex = false,
 } = Astro.props;
 
-const siteURL = 'https://geminisoftware.mx';
+const siteURL = SITE_URL;
 const fullImageURL = image.startsWith('http') ? image : `${siteURL}${image}`;
 
-// Normalize canonical URL: remove trailing slash (except for homepage) and ensure no www
+// Normalize canonical URL: no www, no trailing slash (except the homepage)
 const normalizedCanonical = canonicalURL
-  .replace(/^https?:\/\/www\./, 'https://')  // Remove www
-  .replace(/\/$/, '') || 'https://geminisoftware.mx'; // Remove trailing slash (except root)
+  .replace(/^https?:\/\/www\./, 'https://')
+  .replace(/\/$/, '') || siteURL;
+
+// Dev only. React islands normally get Vite's Fast Refresh preamble from Astro,
+// but the chat and search are mounted on demand with createRoot, so pages
+// without a client:* island never receive it and the first .tsx module throws
+// "@vitejs/plugin-react can't detect preamble". Same code as
+// @vitejs/plugin-react's `preambleCode`.
+const reactRefreshPreamble = `import { injectIntoGlobalHook } from "/@react-refresh";
+injectIntoGlobalHook(window);
+window.$RefreshReg$ = () => {};
+window.$RefreshSig$ = () => (type) => type;`;
 ---
 
 <!DOCTYPE html>
-<html lang="es" class="lenis lenis-smooth">
+<html lang="es">
 <head>
   <!-- ========== Essential Meta Tags ========== -->
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-  
+  <!-- Lets CSS hide content for scroll reveals only when scripts actually run -->
+  <script is:inline>document.documentElement.classList.add('js');</script>
+  {import.meta.env.DEV && <script is:inline type="module" set:html={reactRefreshPreamble} />}
+
   <!-- Google tag (gtag.js) - Must be in head, early -->
   <script is:inline async src="https://www.googletagmanager.com/gtag/js?id=G-58TV16E6FT"></script>
   <script is:inline>
@@ -149,41 +162,13 @@ const normalizedCanonical = canonicalURL
 
   
   
-  <!-- ========== Critical CSS Inline ========== -->
-  <style>
-    /* Critical above-the-fold styles - must render immediately */
-    *{box-sizing:border-box;margin:0;padding:0}
-    html{-webkit-text-size-adjust:100%;font-family:system-ui,-apple-system,sans-serif}
-    body{margin:0;background:#01183d;color:#fff;overflow-x:hidden}
-    .hero-section{min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#01183d 0%,#003799 50%,#00d3ff 100%);position:relative}
-    .container{max-width:1280px;margin:0 auto;padding:0 1rem}
-    .navbar{position:fixed;top:0;width:100%;z-index:1000;background:rgba(1,24,61,.95);backdrop-filter:blur(10px)}
-    /* Ensure text is visible even before custom fonts load */
-    .hero-title,.hero-subtitle{font-family:system-ui,-apple-system,BlinkMacSystemFont,sans-serif}
-  </style>
+  <!-- ========== Preconnect & Preload ========== -->
+  <link rel="preload" href="/fonts/montserrat-alt-300.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/montserrat-400.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="dns-prefetch" href={API_ORIGIN} />
 
-  <!-- ========== Preconnect & Preload (Optimized) ========== -->
-  <link rel="dns-prefetch" href="https://gemini-backend.fly.dev" />
-  <link rel="preconnect" href="https://gemini-backend.fly.dev" crossorigin />
-  
-  <!-- Preload critical hero image for LCP -->
-  {Astro.url.pathname === '/' && (
-    <>
-      <link rel="preload" href="/img/Laptop-full-sm.webp" as="image" type="image/webp" media="(max-width: 640px)" fetchpriority="high" />
-      <link rel="preload" href="/img/Laptop-full-md.webp" as="image" type="image/webp" media="(min-width: 641px)" fetchpriority="high" />
-    </>
-  )}
-  
-  <!-- Preload critical API data -->
-  {Astro.url.pathname === '/' && (
-    <>
-      <link rel="preload" href="https://gemini-backend.fly.dev/api/services" as="fetch" crossorigin />
-      <link rel="preload" href="https://gemini-backend.fly.dev/api/projects?featured=true" as="fetch" crossorigin />
-    </>
-  )}
-  
   <!-- ========== Structured Data (JSON-LD) ========== -->
-  <script type="application/ld+json" set:html={JSON.stringify({
+  <script is:inline type="application/ld+json" set:html={JSON.stringify({
     "@context": "https://schema.org",
     "@type": "Organization",
     "@id": "https://geminisoftware.mx/#organization",
@@ -191,14 +176,14 @@ const normalizedCanonical = canonicalURL
     "url": "https://geminisoftware.mx",
     "logo": {
       "@type": "ImageObject",
-      "url": "https://geminisoftware.mx/img/logo.webp",
+      "url": "https://geminisoftware.mx/img/Favicon2/android-chrome-512x512.png",
       "width": 512,
       "height": 512
     },
-    "image": "https://geminisoftware.mx/img/og-image.webp",
+    "image": "https://geminisoftware.mx/img/og-image.jpg",
     "description": "Empresa especializada en desarrollo de software personalizado, sitios web, apps móviles y marketing digital para empresas en México, Latinoamérica y más allá.",
     "telephone": "+52 81 3660 0062",
-    "email": "contacto@geminisoftware.mx",
+    "email": "contact@geminisoftware.mx",
     "address": {
       "@type": "PostalAddress",
       "addressLocality": "Monterrey",
@@ -235,15 +220,15 @@ const normalizedCanonical = canonicalURL
   })} />
   
   <!-- ========== Local Business Schema ========== -->
-  <script type="application/ld+json" set:html={JSON.stringify({
+  <script is:inline type="application/ld+json" set:html={JSON.stringify({
     "@context": "https://schema.org",
     "@type": ["LocalBusiness", "ProfessionalService"],
     "@id": "https://geminisoftware.mx/#localbusiness",
     "name": "Gemini Software",
-    "image": "https://geminisoftware.mx/img/og-image.webp",
+    "image": "https://geminisoftware.mx/img/og-image.jpg",
     "url": "https://geminisoftware.mx",
     "telephone": "+52 81 3660 0062",
-    "email": "contacto@geminisoftware.mx",
+    "email": "contact@geminisoftware.mx",
     "priceRange": "$$",
     "address": {
       "@type": "PostalAddress",
@@ -255,11 +240,6 @@ const normalizedCanonical = canonicalURL
       "@type": "GeoCoordinates",
       "latitude": "25.6866",
       "longitude": "-100.3161"
-    },
-    "aggregateRating": {
-      "@type": "AggregateRating",
-      "ratingValue": "4.9",
-      "reviewCount": "47"
     },
     "openingHoursSpecification": [
       {
@@ -318,7 +298,7 @@ const normalizedCanonical = canonicalURL
   })} />
   
   <!-- ========== Website Schema ========== -->
-  <script type="application/ld+json" set:html={JSON.stringify({
+  <script is:inline type="application/ld+json" set:html={JSON.stringify({
     "@context": "https://schema.org",
     "@type": "WebSite",
     "@id": "https://geminisoftware.mx/#website",
@@ -327,126 +307,39 @@ const normalizedCanonical = canonicalURL
     "description": "Desarrollo de Software, Web, Apps y Marketing Digital",
     "publisher": {
       "@id": "https://geminisoftware.mx/#organization"
-    },
-    "potentialAction": {
-      "@type": "SearchAction",
-      "target": "https://geminisoftware.mx/buscar?q={search_term_string}",
-      "query-input": "required name=search_term_string"
     }
   })} />
 
-  <!-- ========== View Transitions ========== -->
-  <meta name="view-transition" content="same-origin" />
-  
-  <!-- Critical CSS inline for FCP optimization -->
-  <style is:inline>
-    /* Critical above-the-fold styles */
-    body{margin:0;padding:0;font-family:Montserrat,sans-serif;background:#01183d;color:#fff}
-    .hero-section{min-height:100dvh;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
-    .hero-gradient{background:linear-gradient(135deg,#01183d 0%,#003799 50%,#00d3ff 100%)}
-    .container{width:100%;max-width:1280px;margin:0 auto;padding:0 1rem}
-    @media(min-width:640px){.container{padding:0 1.5rem}}
-    @media(min-width:1024px){.container{padding:0 3rem}}
-  </style>
-  
   <slot name="head" />
 </head>
-<body class="antialiased">
-  <!-- Noise Overlay for texture -->
-  <div class="noise-overlay" aria-hidden="true"></div>
-  
-  <!-- Page Content -->
+<body>
+  <a href="#contenido" class="skip-link">Saltar al contenido</a>
+
   <slot />
-  
-  <!-- Smooth Scroll with Lenis -->
+
+  <ChatLauncher />
+
   <script>
-    import Lenis from 'lenis';
-
-    const lenis = new Lenis({
-      duration: 1.2,
-      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-      orientation: 'vertical',
-      gestureOrientation: 'vertical',
-      smoothWheel: true,
-      wheelMultiplier: 1,
-      touchMultiplier: 2,
-      infinite: false,
-    });
-
-    function raf(time: number) {
-      lenis.raf(time);
-      requestAnimationFrame(raf);
-    }
-
-    requestAnimationFrame(raf);
-
-    // Make lenis available globally
-    (window as any).lenis = lenis;
+    import '@/scripts/motion';
+    import '@/scripts/carousel';
   </script>
-
-  <!-- GSAP ScrollTrigger Integration -->
-  <script>
-    import { gsap } from 'gsap';
-    import { ScrollTrigger } from 'gsap/ScrollTrigger';
-
-    gsap.registerPlugin(ScrollTrigger);
-
-    // Sync ScrollTrigger with Lenis
-    const lenis = (window as any).lenis;
-    if (lenis) {
-      lenis.on('scroll', ScrollTrigger.update);
-      gsap.ticker.add((time: number) => {
-        lenis.raf(time * 1000);
-      });
-      gsap.ticker.lagSmoothing(0);
-    }
-
-    // Reveal animations on scroll
-    const revealElements = document.querySelectorAll('.reveal');
-    revealElements.forEach((el) => {
-      gsap.fromTo(el,
-        { opacity: 0, y: 50 },
-        {
-          opacity: 1,
-          y: 0,
-          duration: 1,
-          ease: 'power3.out',
-          scrollTrigger: {
-            trigger: el,
-            start: 'top 85%',
-            toggleActions: 'play none none reverse',
-          },
-        }
-      );
-    });
-  </script>
-
-  <!-- Optimize CSS Loading: Defer non-critical CSS -->
-  <script is:inline>
-    // Load non-critical CSS after page load
-    if ('requestIdleCallback' in window) {
-      requestIdleCallback(() => {
-        const links = document.querySelectorAll('link[rel="preload"][as="style"]');
-        links.forEach(link => {
-          if (link.getAttribute('onload')) {
-            link.onload();
-          }
-        });
-      });
-    } else {
-      // Fallback for browsers without requestIdleCallback
-      window.addEventListener('load', () => {
-        const links = document.querySelectorAll('link[rel="preload"][as="style"]');
-        links.forEach(link => {
-          if (link.getAttribute('onload')) {
-            link.onload();
-          }
-        });
-      });
-    }
-  </script>
-
-  <!-- AI Chat Component -->
-  <AIChatWrapper client:idle />
 </body>
 </html>
+
+<style is:global>
+  .skip-link {
+    position: fixed;
+    top: 0.75rem;
+    left: 0.75rem;
+    z-index: 10000;
+    padding: 0.6rem 1rem;
+    border-radius: 999px;
+    background: #fff;
+    color: #01183d;
+    font-weight: 600;
+    font-size: 0.85rem;
+    translate: 0 -200%;
+    transition: translate 0.2s;
+  }
+  .skip-link:focus { translate: 0 0; }
+</style>

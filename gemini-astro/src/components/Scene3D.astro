@@ -1,0 +1,308 @@
+---
+// CSS 3D illustrations for the services page. Each scene is a handful of
+// glass panels stacked at different depths (translateZ) on a stage that turns
+// with the pointer and with scroll. No images, no canvas.
+interface Props {
+  variant: 'code' | 'mobile' | 'software' | 'marketing' | 'design' | 'maintenance';
+  /** Mirror the viewing angle (used for alternating rows). */
+  flip?: boolean;
+}
+
+const { variant, flip = false } = Astro.props;
+---
+
+<div class:list={['s3d', flip && 's3d--flip']} data-parallax-root data-progress aria-hidden="true">
+  <div class="s3d__floor"></div>
+  <div class="s3d__stage">
+    {variant === 'code' && (
+      <>
+        <div class="pane browser" style="--z:0">
+          <div class="bar"><i></i><i></i><i></i><b></b></div>
+          <div class="browser__hero">
+            <span class="ln ln--lg" style="--w:58%"></span>
+            <span class="ln" style="--w:40%"></span>
+            <span class="cta"></span>
+          </div>
+          <div class="browser__cards"><i></i><i></i><i></i></div>
+        </div>
+        <div class="pane code bob" style="--z:95">
+          <span class="ln acc" style="--w:38%"></span>
+          <span class="ln" style="--w:72%; --x:8%"></span>
+          <span class="ln" style="--w:54%; --x:8%"></span>
+          <span class="ln acc" style="--w:30%; --x:16%"></span>
+          <span class="ln" style="--w:46%"></span>
+        </div>
+        <div class="pane tile bob bob--late" style="--z:150">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" /></svg>
+        </div>
+      </>
+    )}
+
+    {variant === 'mobile' && (
+      <>
+        <div class="phone phone--back" style="--z:-40"></div>
+        <div class="phone" style="--z:40">
+          <span class="phone__notch"></span>
+          <div class="phone__head"><i></i><span class="ln" style="--w:46%"></span></div>
+          <div class="phone__feature"></div>
+          <div class="phone__row"><i></i><span class="ln" style="--w:60%"></span></div>
+          <div class="phone__row"><i></i><span class="ln" style="--w:44%"></span></div>
+          <div class="phone__row"><i></i><span class="ln" style="--w:52%"></span></div>
+          <div class="phone__tabs"><i></i><i class="on"></i><i></i><i></i></div>
+        </div>
+        <div class="pane notif bob" style="--z:130">
+          <i></i>
+          <div><span class="ln" style="--w:78%"></span><span class="ln ln--sm" style="--w:50%"></span></div>
+        </div>
+      </>
+    )}
+
+    {variant === 'software' && (
+      <>
+        <div class="pane dash" style="--z:0">
+          <div class="dash__side"><i class="on"></i><i></i><i></i><i></i></div>
+          <div class="dash__main">
+            <div class="dash__kpis"><b></b><b></b><b></b></div>
+            <div class="bars"><i style="--h:34%"></i><i style="--h:52%"></i><i style="--h:44%"></i><i style="--h:68%"></i><i style="--h:58%"></i><i style="--h:88%"></i></div>
+          </div>
+        </div>
+        <div class="pane table bob bob--late" style="--z:70">
+          <span class="ln acc" style="--w:34%"></span>
+          <span class="ln" style="--w:88%"></span>
+          <span class="ln" style="--w:76%"></span>
+          <span class="ln" style="--w:82%"></span>
+        </div>
+        <div class="pane donut bob" style="--z:135"><span></span></div>
+      </>
+    )}
+
+    {variant === 'marketing' && (
+      <>
+        <div class="pane chart" style="--z:0">
+          <span class="ln" style="--w:32%"></span>
+          <svg viewBox="0 0 200 96" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="s3d-area" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#00d3ff" stop-opacity="0.55" />
+                <stop offset="1" stop-color="#00d3ff" stop-opacity="0" />
+              </linearGradient>
+            </defs>
+            <path d="M0 80 C30 74 44 58 70 60 S112 38 136 34 174 14 200 6 V96 H0Z" fill="url(#s3d-area)" />
+            <path d="M0 80 C30 74 44 58 70 60 S112 38 136 34 174 14 200 6" fill="none" stroke="#00d3ff" stroke-width="2.5" stroke-linecap="round" />
+            <circle cx="136" cy="34" r="4" fill="#fff" />
+          </svg>
+        </div>
+        <div class="pane kpi bob" style="--z:105">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M5 17L12 10l4 4 5-7M21 7h-5m5 0v5" /></svg>
+          <div><span class="ln ln--lg" style="--w:70%"></span><span class="ln ln--sm" style="--w:46%"></span></div>
+        </div>
+        <div class="pane target bob bob--late" style="--z:150"><span></span></div>
+      </>
+    )}
+
+    {variant === 'design' && (
+      <>
+        <div class="pane board" style="--z:0">
+          <span class="board__circle"></span>
+          <span class="board__square"></span>
+          <svg viewBox="0 0 200 110" fill="none">
+            <path d="M18 92 C60 20 120 110 182 26" stroke="#00d3ff" stroke-width="2.5" stroke-linecap="round" />
+            <path d="M18 92 L52 44 M182 26 L140 62" stroke="rgba(255,255,255,0.45)" stroke-width="1" />
+            <rect x="14" y="88" width="8" height="8" fill="#fff" />
+            <rect x="178" y="22" width="8" height="8" fill="#fff" />
+            <circle cx="52" cy="44" r="3.5" fill="#00d3ff" />
+            <circle cx="140" cy="62" r="3.5" fill="#00d3ff" />
+          </svg>
+        </div>
+        <div class="pane type bob bob--late" style="--z:80">Aa</div>
+        <div class="pane swatches bob" style="--z:120"><i></i><i></i><i></i><i></i></div>
+        <svg class="cursor" style="--z:170" viewBox="0 0 24 24"><path d="M4 3l15 7.5-6.2 1.9L10.5 19 4 3z" fill="#fff" stroke="#01183d" stroke-width="1.2" stroke-linejoin="round" /></svg>
+      </>
+    )}
+
+    {variant === 'maintenance' && (
+      <>
+        <div class="rack" style="--z:0">
+          {[0, 1, 2].map((unit) => (
+            <div class="pane unit" style={`--u:${unit}`}>
+              <i></i><i></i>
+              <span class="ln" style="--w:46%"></span>
+              <b></b>
+            </div>
+          ))}
+        </div>
+        <div class="pane uptime bob bob--late" style="--z:90"><span></span></div>
+        <div class="pane shield bob" style="--z:150">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
+        </div>
+      </>
+    )}
+  </div>
+</div>
+
+<style>
+  .s3d {
+    --dir: 1;
+    position: relative;
+    aspect-ratio: 5 / 4;
+    container-type: inline-size;
+    border-radius: 32px;
+    overflow: hidden;
+    perspective: 1200px;
+    background:
+      radial-gradient(70% 70% at 70% 20%, rgba(0, 150, 255, 0.5), transparent 70%),
+      radial-gradient(60% 60% at 10% 100%, rgba(0, 211, 255, 0.22), transparent 70%),
+      linear-gradient(150deg, #011338, var(--ink-950));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 40px 70px -40px rgba(1, 24, 61, 0.8);
+  }
+  .s3d--flip { --dir: -1; }
+  .s3d__floor {
+    position: absolute;
+    inset: 0;
+    background-image: linear-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+    background-size: 8cqw 8cqw;
+    mask-image: radial-gradient(75% 75% at 50% 55%, #000, transparent);
+    -webkit-mask-image: radial-gradient(75% 75% at 50% 55%, #000, transparent);
+  }
+  .s3d__stage {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+    transform:
+      rotateX(calc(16deg + var(--py, 0) * -7deg))
+      rotateY(calc((var(--dir) * (-34deg + var(--p, 0.5) * 22deg)) + var(--px, 0) * 10deg));
+    transition: transform 0.35s var(--ease-out);
+  }
+  .s3d__stage > * {
+    position: absolute;
+    transform: translateZ(calc(var(--z, 0) * 0.2cqw));
+  }
+
+  .pane {
+    border-radius: 3.2cqw;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.05));
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 4cqw 6cqw -3cqw rgba(0, 0, 0, 0.7);
+  }
+  .ln {
+    display: block;
+    width: var(--w, 60%);
+    height: 1.3cqw;
+    margin-left: var(--x, 0);
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.3);
+  }
+  .ln + .ln { margin-top: 1.5cqw; }
+  .ln--lg { height: 2.2cqw; background: rgba(255, 255, 255, 0.55); }
+  .ln--sm { height: 1cqw; background: rgba(255, 255, 255, 0.2); }
+  .acc { background: var(--cyan); }
+  .bob { animation: s3d-bob 6s ease-in-out infinite; }
+  .bob--late { animation-delay: -3s; }
+  @keyframes s3d-bob { 50% { translate: 0 -2.2cqw; } }
+
+  /* --- web --- */
+  .browser { left: 14%; top: 17%; width: 62%; height: 62%; overflow: hidden; }
+  .bar { display: flex; align-items: center; gap: 1cqw; height: 5.4cqw; padding-inline: 2.2cqw; border-bottom: 1px solid rgba(255, 255, 255, 0.14); }
+  .bar i { width: 1.3cqw; height: 1.3cqw; border-radius: 50%; background: rgba(255, 255, 255, 0.3); }
+  .bar i:first-child { background: var(--cyan); }
+  .bar b { flex: 1; height: 2cqw; margin-left: 1.5cqw; border-radius: 99px; background: rgba(255, 255, 255, 0.1); }
+  .browser__hero { padding: 4cqw 3.4cqw 3cqw; }
+  .cta { display: block; width: 26%; height: 4cqw; margin-top: 2.6cqw; border-radius: 99px; background: linear-gradient(90deg, var(--cyan), var(--electric)); }
+  .browser__cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.8cqw; padding: 0 3.4cqw; }
+  .browser__cards i { height: 11cqw; border-radius: 1.8cqw; background: rgba(255, 255, 255, 0.1); }
+  .code { right: 8%; top: 44%; width: 36%; padding: 3cqw; background: linear-gradient(180deg, rgba(2, 20, 56, 0.9), rgba(1, 12, 34, 0.9)); }
+  .tile { right: 18%; top: 27%; display: grid; place-items: center; width: 15cqw; height: 15cqw; color: #fff; background: linear-gradient(145deg, var(--cyan), var(--electric)); }
+  .tile svg { width: 7cqw; height: 7cqw; }
+
+  /* --- mobile --- */
+  .phone {
+    left: 34%;
+    top: 9%;
+    width: 31%;
+    height: 82%;
+    padding: 5cqw 2.4cqw 2.4cqw;
+    border-radius: 5.5cqw;
+    background: linear-gradient(180deg, #072a66, #01102b);
+    border: 0.7cqw solid rgba(255, 255, 255, 0.24);
+    box-shadow: 0 5cqw 8cqw -3cqw rgba(0, 0, 0, 0.8);
+  }
+  .phone--back { left: 16%; top: 16%; opacity: 0.55; background: linear-gradient(180deg, rgba(0, 211, 255, 0.5), rgba(10, 92, 255, 0.3)); }
+  .phone__notch { position: absolute; left: 50%; top: 1.6cqw; width: 30%; height: 1.5cqw; translate: -50% 0; border-radius: 99px; background: rgba(0, 0, 0, 0.5); }
+  .phone__head { display: flex; align-items: center; gap: 1.6cqw; }
+  .phone__head i { width: 4.4cqw; height: 4.4cqw; flex: none; border-radius: 50%; background: linear-gradient(145deg, var(--cyan), var(--electric)); }
+  .phone__feature { height: 15cqw; margin: 2.6cqw 0; border-radius: 2.4cqw; background: linear-gradient(135deg, var(--cyan), var(--electric) 70%, var(--blue)); }
+  .phone__row { display: flex; align-items: center; gap: 1.6cqw; margin-top: 1.9cqw; }
+  .phone__row i { width: 5cqw; height: 5cqw; flex: none; border-radius: 1.4cqw; background: rgba(255, 255, 255, 0.14); }
+  .phone__tabs { position: absolute; left: 2.4cqw; right: 2.4cqw; bottom: 2.4cqw; display: flex; justify-content: space-around; padding: 1.6cqw; border-radius: 99px; background: rgba(255, 255, 255, 0.09); }
+  .phone__tabs i { width: 2.2cqw; height: 2.2cqw; border-radius: 50%; background: rgba(255, 255, 255, 0.3); }
+  .phone__tabs i.on { background: var(--cyan); box-shadow: 0 0 1.6cqw var(--cyan); }
+  .notif { right: 13%; top: 27%; display: flex; align-items: center; gap: 2cqw; width: 38%; padding: 2.4cqw; }
+  .notif i { width: 6cqw; height: 6cqw; flex: none; border-radius: 1.8cqw; background: linear-gradient(145deg, #4ade80, #16a34a); }
+  .notif div { flex: 1; }
+
+  /* --- software --- */
+  .dash { left: 11%; top: 16%; display: flex; width: 68%; height: 64%; overflow: hidden; }
+  .dash__side { display: grid; align-content: start; gap: 2.2cqw; width: 9cqw; padding: 3cqw 2.4cqw; border-right: 1px solid rgba(255, 255, 255, 0.12); }
+  .dash__side i { height: 4cqw; border-radius: 1.2cqw; background: rgba(255, 255, 255, 0.14); }
+  .dash__side i.on { background: var(--cyan); }
+  .dash__main { flex: 1; display: flex; flex-direction: column; padding: 3cqw; }
+  .dash__kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.8cqw; }
+  .dash__kpis b { height: 8cqw; border-radius: 1.8cqw; background: rgba(255, 255, 255, 0.1); border-top: 0.6cqw solid var(--cyan); }
+  .bars { flex: 1; display: flex; align-items: flex-end; gap: 1.8cqw; margin-top: 3cqw; }
+  .bars i { flex: 1; height: var(--h); border-radius: 1cqw 1cqw 0.4cqw 0.4cqw; background: linear-gradient(180deg, var(--cyan), rgba(10, 92, 255, 0.45)); }
+  .table { right: 7%; bottom: 13%; width: 38%; padding: 3cqw; background: linear-gradient(180deg, rgba(2, 20, 56, 0.9), rgba(1, 12, 34, 0.9)); }
+  .donut { right: 16%; top: 22%; display: grid; place-items: center; width: 19cqw; height: 19cqw; }
+  .donut span { width: 12cqw; height: 12cqw; border-radius: 50%; background: conic-gradient(var(--cyan) 0 68%, rgba(255, 255, 255, 0.16) 0); mask: radial-gradient(circle, transparent 52%, #000 54%); -webkit-mask: radial-gradient(circle, transparent 52%, #000 54%); }
+
+  /* --- marketing --- */
+  .chart { left: 12%; top: 20%; width: 66%; height: 56%; padding: 3.4cqw; overflow: hidden; }
+  .chart svg { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 72%; }
+  .kpi { right: 6%; bottom: 14%; display: flex; align-items: center; gap: 2.2cqw; width: 40%; padding: 2.8cqw; background: linear-gradient(180deg, rgba(2, 20, 56, 0.9), rgba(1, 12, 34, 0.9)); }
+  .kpi svg { width: 7cqw; height: 7cqw; flex: none; padding: 1.3cqw; border-radius: 1.8cqw; color: #022; background: #4ade80; }
+  .kpi div { flex: 1; }
+  .target { right: 17%; top: 22%; display: grid; place-items: center; width: 18cqw; height: 18cqw; border-radius: 50%; }
+  .target span { width: 11cqw; height: 11cqw; border-radius: 50%; background: radial-gradient(circle, var(--cyan) 0 18%, transparent 19% 40%, rgba(255, 255, 255, 0.75) 41% 52%, transparent 53% 76%, rgba(255, 255, 255, 0.45) 77% 88%, transparent 89%); }
+
+  /* --- design --- */
+  .board { left: 13%; top: 17%; width: 64%; height: 62%; overflow: hidden; }
+  .board svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .board__circle { position: absolute; right: 10%; bottom: 12%; width: 15cqw; height: 15cqw; border-radius: 50%; background: linear-gradient(145deg, var(--cyan), var(--electric)); opacity: 0.85; }
+  .board__square { position: absolute; left: 10%; top: 14%; width: 13cqw; height: 13cqw; border-radius: 2.6cqw; border: 0.5cqw solid rgba(255, 255, 255, 0.6); }
+  .type { right: 15%; top: 22%; display: grid; place-items: center; width: 17cqw; height: 17cqw; font: 300 8cqw 'MontserratAlt1', sans-serif; color: #fff; }
+  .swatches { right: 6%; bottom: 16%; display: flex; gap: 1.6cqw; padding: 2.4cqw; background: linear-gradient(180deg, rgba(2, 20, 56, 0.9), rgba(1, 12, 34, 0.9)); }
+  .swatches i { width: 6cqw; height: 6cqw; border-radius: 50%; border: 0.4cqw solid rgba(255, 255, 255, 0.5); }
+  .swatches i:nth-child(1) { background: #00d3ff; }
+  .swatches i:nth-child(2) { background: #0a5cff; }
+  .swatches i:nth-child(3) { background: #003799; }
+  .swatches i:nth-child(4) { background: #01183d; }
+  .cursor { left: 56%; top: 52%; width: 8cqw; height: 8cqw; filter: drop-shadow(0 1.4cqw 1.4cqw rgba(0, 0, 0, 0.6)); animation: s3d-cursor 5s ease-in-out infinite; }
+  @keyframes s3d-cursor { 50% { translate: -6cqw -5cqw; } }
+
+  /* --- maintenance --- */
+  .rack { left: 15%; top: 20%; width: 56%; height: 58%; transform-style: preserve-3d; }
+  .unit {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(var(--u) * 34%);
+    display: flex;
+    align-items: center;
+    gap: 1.6cqw;
+    height: 27%;
+    padding-inline: 3cqw;
+    transform: translateZ(calc(var(--u) * 5cqw));
+  }
+  .unit i { width: 1.8cqw; height: 1.8cqw; flex: none; border-radius: 50%; background: #4ade80; box-shadow: 0 0 1.6cqw #4ade80; animation: s3d-led 2.4s ease-in-out infinite; animation-delay: calc(var(--u) * -0.7s); }
+  .unit i + i { background: var(--cyan); box-shadow: 0 0 1.6cqw var(--cyan); animation-delay: calc(var(--u) * -0.7s - 1.1s); }
+  .unit .ln { margin-left: 2cqw; }
+  .unit b { width: 22%; height: 2.4cqw; margin-left: auto; border-radius: 99px; background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.35) 0 0.6cqw, transparent 0.6cqw 1.5cqw); }
+  @keyframes s3d-led { 50% { opacity: 0.35; } }
+  .uptime { right: 7%; bottom: 12%; display: grid; place-items: center; width: 20cqw; height: 20cqw; background: linear-gradient(180deg, rgba(2, 20, 56, 0.9), rgba(1, 12, 34, 0.9)); }
+  .uptime span { width: 13cqw; height: 13cqw; border-radius: 50%; background: conic-gradient(#4ade80 0 96%, rgba(255, 255, 255, 0.16) 0); mask: radial-gradient(circle, transparent 56%, #000 58%); -webkit-mask: radial-gradient(circle, transparent 56%, #000 58%); }
+  .shield { right: 19%; top: 22%; display: grid; place-items: center; width: 17cqw; height: 17cqw; color: #fff; background: linear-gradient(145deg, var(--cyan), var(--electric)); }
+  .shield svg { width: 9cqw; height: 9cqw; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bob, .cursor, .unit i { animation: none; }
+  }
+</style>

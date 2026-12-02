@@ -4,6 +4,7 @@ export const prerender = true;
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import Navbar from '@/components/Navbar.astro';
 import Hero from '@/components/Hero.astro';
+import TechStrip from '@/components/TechStrip.astro';
 import Services from '@/components/Services.astro';
 import About from '@/components/About.astro';
 import Portfolio from '@/components/Portfolio.astro';
@@ -19,7 +20,7 @@ const seoData = {
 <BaseLayout title={seoData.title} description={seoData.description}>
   <!-- Additional SEO for Homepage -->
   <Fragment slot="head">
-    <script type="application/ld+json" set:html={JSON.stringify({
+    <script is:inline type="application/ld+json" set:html={JSON.stringify({
       "@context": "https://schema.org",
       "@type": "WebPage",
       "@id": "https://geminisoftware.mx/#webpage",
@@ -34,11 +35,11 @@ const seoData = {
       },
       "primaryImageOfPage": {
         "@type": "ImageObject",
-        "url": "https://geminisoftware.mx/img/og-image.webp"
+        "url": "https://geminisoftware.mx/img/og-image.jpg"
       }
     })} />
     
-    <script type="application/ld+json" set:html={JSON.stringify({
+    <script is:inline type="application/ld+json" set:html={JSON.stringify({
       "@context": "https://schema.org",
       "@type": "Service",
       "serviceType": "Software Development",
@@ -92,8 +93,9 @@ const seoData = {
 
   <Navbar variant="transparent" />
   
-  <main>
+  <main id="contenido">
     <Hero />
+    <TechStrip />
     <Services />
     <About />
     <Portfolio limit={4} />

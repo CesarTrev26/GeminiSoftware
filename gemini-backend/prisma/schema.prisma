@@ -1,5 +1,11 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
+// Gemini Software database (SQLite). See docs/DATABASE.md.
+//
+// Conventions:
+// - Lists (tags, results, features, pages…) are stored as JSON strings because
+//   SQLite has no array type. Controllers parse/serialize them.
+// - Status columns are plain strings. The allowed values live in
+//   src/constants/statuses.ts and are validated by the API.
+// - Every schema change needs a migration: `npm run db:migrate -- --name <change>`.
 
 generator client {
   provider      = "prisma-client-js"
@@ -24,8 +30,8 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  projects  Project[]
-  contacts  Contact[]
+  projects      Project[]
+  contacts      Contact[]
   quoteRequests QuoteRequest[]
 
   @@map("users")
@@ -35,63 +41,67 @@ model User {
 // PORTFOLIO PROJECTS
 // ============================================
 model Project {
-  id              String   @id @default(uuid())
-  slug            String   @unique
+  id              String  @id @default(uuid())
+  slug            String  @unique
   title           String
   subtitle        String?
   category        String
   client          String?
   description     String
   longDescription String?
-  
-  // Images
-  thumbnail       String?
-  images          ProjectImage[]
-  
-  // Tech stack
-  tags            String   // JSON array stored as string
-  
-  // Results/metrics
-  results         String?  // JSON array stored as string
-  
-  // Metadata
-  year            String?
-  duration        String?
-  website         String?
-  
-  // Project type and status
-  projectType     String?  // "Development" or "Redesign"
-  inProgress      Boolean  @default(false)
-  
-  // Status
-  featured        Boolean  @default(false)
-  published       Boolean  @default(true)
-  order           Int      @default(0)
-  
-  // Timestamps
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-  publishedAt     DateTime?
-  
-  // Relations
-  authorId        String?
-  author          User?    @relation(fields: [authorId], references: [id])
 
+  // Images
+  thumbnail String?
+  images    ProjectImage[]
+
+  // Tech stack
+  tags String // JSON array stored as string
+
+  // Results/metrics
+  results String? // JSON array stored as string
+
+  // Metadata
+  year     String?
+  duration String?
+  website  String?
+
+  // Project type and status
+  projectType String? // "Development" or "Redesign"
+  inProgress  Boolean @default(false)
+
+  // Status
+  featured  Boolean @default(false)
+  published Boolean @default(true)
+  order     Int     @default(0)
+
+  // Timestamps
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  publishedAt DateTime?
+
+  // Relations
+  authorId String?
+  author   User?   @relation(fields: [authorId], references: [id], onDelete: SetNull)
+
+  // Public listing: published, featured first, then manual order
+  @@index([published, featured, order])
+  @@index([category])
   @@map("projects")
 }
 
 model ProjectImage {
-  id        String   @id @default(uuid())
-  url       String
-  alt       String?
-  caption   String?
-  order     Int      @default(0)
-  
+  id      String  @id @default(uuid())
+  url     String
+  alt     String?
+  caption String?
+  order   Int     @default(0)
+
   projectId String
-  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
   createdAt DateTime @default(now())
 
+  @@index([projectId, order])
   @@map("project_images")
 }
 
@@ -99,30 +109,32 @@ model ProjectImage {
 // CONTACT SUBMISSIONS
 // ============================================
 model Contact {
-  id        String   @id @default(uuid())
-  name      String
-  email     String
-  phone     String?
-  service   String?
-  message   String
-  
-  // Status tracking (NEW, IN_PROGRESS, CONTACTED, CONVERTED, ARCHIVED)
-  status    String   @default("NEW")
-  notes     String?
-  
+  id      String  @id @default(uuid())
+  name    String
+  email   String
+  phone   String?
+  service String?
+  message String
+
+  // NEW, IN_PROGRESS, CONTACTED, CONVERTED, ARCHIVED (src/constants/statuses.ts)
+  status String  @default("NEW")
+  notes  String?
+
   // Metadata
-  source    String?       // Where the contact came from
+  source    String? // Where the contact came from
   ip        String?
   userAgent String?
-  
+
   // Timestamps
-  createdAt DateTime      @default(now())
-  updatedAt DateTime      @updatedAt
-  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
   // Relations
   assignedToId String?
-  assignedTo   User?      @relation(fields: [assignedToId], references: [id])
+  assignedTo   User?   @relation(fields: [assignedToId], references: [id], onDelete: SetNull)
 
+  @@index([status, createdAt])
+  @@index([createdAt])
   @@map("contacts")
 }
 
@@ -130,72 +142,74 @@ model Contact {
 // QUOTE REQUESTS (CUESTIONARIOS DE COTIZACIÓN)
 // ============================================
 model QuoteRequest {
-  id        String   @id @default(uuid())
-  
+  id String @id @default(uuid())
+
   // Información General
-  companyName    String
-  businessType   String
-  websiteGoal    String?
-  
+  companyName  String
+  businessType String
+  websiteGoal  String?
+
   // Plataforma
   platform       String?
   platformReason String?
-  
+
   // Diseño y Marca
-  hasDesign      String?
-  visualIdentity String? // JSON array
+  hasDesign       String?
+  visualIdentity  String? // JSON array
   inspirationUrls String?
-  
+
   // Contenido y Páginas
-  pageCount      String?
-  pages          String? // JSON array
-  customPages    String? // Custom pages specified by user
-  
+  pageCount   String?
+  pages       String? // JSON array
+  customPages String? // Custom pages specified by user
+
   // Funciones
   features       String? // JSON array
   customFeatures String? // Custom features specified by user
-  
+
   // Tienda en Línea
-  hasStore       Boolean @default(false)
-  productCount   String?
-  storeFeatures  String? // JSON array
-  
+  hasStore      Boolean @default(false)
+  productCount  String?
+  storeFeatures String? // JSON array
+
   // Contenido
   contentProvider String?
-  
+
   // Entrega y Soporte
-  needsTraining  Boolean @default(false)
-  supportPeriod  String?
-  
+  needsTraining Boolean @default(false)
+  supportPeriod String?
+
   // Tiempos y Presupuesto
-  launchDate     String?
-  budget         String?
-  
+  launchDate String?
+  budget     String?
+
   // Mensaje Final
   additionalInfo String?
-  
+
   // Contact Info
-  contactEmail   String?
-  contactPhone   String?
-  
+  contactEmail String?
+  contactPhone String?
+
   // Status tracking
-  status    String   @default("NEW") // NEW, QUOTED, WON, LOST
+  status       String   @default("NEW") // NEW, REVIEWING, QUOTED, WON, LOST (src/constants/statuses.ts)
   quotedAmount Decimal?
-  notes     String?
-  
+  notes        String?
+
   // Metadata
   ip        String?
   userAgent String?
   source    String?
-  
+
   // Timestamps
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-  
+
   // Relations
   assignedToId String?
-  assignedTo   User?   @relation(fields: [assignedToId], references: [id])
+  assignedTo   User?   @relation(fields: [assignedToId], references: [id], onDelete: SetNull)
 
+  @@index([status, createdAt])
+  @@index([createdAt])
   @@map("quote_requests")
 }
 
@@ -209,21 +223,22 @@ model Service {
   subtitle    String?
   description String
   icon        String?
-  
+
   // Features (JSON array)
-  features    String?
-  
+  features String?
+
   // Technologies (JSON array)
   technologies String?
-  
-  // Display settings
-  color       String  @default("cyan")
-  order       Int     @default(0)
-  published   Boolean @default(true)
-  
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
 
+  // Display settings
+  color     String  @default("cyan")
+  order     Int     @default(0)
+  published Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([published, order])
   @@map("services")
 }
 
@@ -231,18 +246,18 @@ model Service {
 // TESTIMONIALS
 // ============================================
 model Testimonial {
-  id        String   @id @default(uuid())
-  name      String
-  role      String?
-  company   String?
-  avatar    String?
-  content   String
-  rating    Int      @default(5)
-  
-  featured  Boolean  @default(false)
-  published Boolean  @default(true)
-  order     Int      @default(0)
-  
+  id      String  @id @default(uuid())
+  name    String
+  role    String?
+  company String?
+  avatar  String?
+  content String
+  rating  Int     @default(5)
+
+  featured  Boolean @default(false)
+  published Boolean @default(true)
+  order     Int     @default(0)
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -257,7 +272,7 @@ model Setting {
   key   String @unique
   value String
   type  String @default("string") // string, number, boolean, json
-  
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -271,23 +286,37 @@ model ChatConversation {
   id        String        @id @default(uuid())
   sessionId String        @unique
   messages  ChatMessage[]
-  
-  // User info (optional)
-  visitorName  String?
-  visitorEmail String?
-  
+
+  // Visitor details: given by the visitor or extracted by the lead analysis
+  visitorName    String?
+  visitorEmail   String?
+  visitorPhone   String?
+  visitorCompany String?
+
   // Metadata
   userAgent String?
   ip        String?
-  source    String?   // página de origen
-  
-  // Status
-  status    String    @default("ACTIVE") // ACTIVE, CONVERTED, CLOSED
-  notes     String?
-  
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
+  source    String? // página de origen
 
+  // ACTIVE, POTENTIAL_LEAD, HOT_LEAD, CONVERTED, CLOSED (src/constants/statuses.ts).
+  // The AI only escalates ACTIVE → POTENTIAL_LEAD → HOT_LEAD; CONVERTED and
+  // CLOSED are set by people in the admin panel.
+  status String  @default("ACTIVE")
+  notes  String? // Admin notes (never written by the AI)
+
+  // AI lead analysis (src/services/ai/leads.ts)
+  leadScore      Int? // 0-100
+  leadSummary    String? // One or two sentences for the sales team
+  interests      String? // JSON array, e.g. ["E-commerce", "SEO"]
+  notifiedStatus String? // Highest status already emailed, so alerts are sent once
+  analyzedAt     DateTime?
+  lastMessageAt  DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status, updatedAt])
+  @@index([updatedAt])
   @@map("chat_conversations")
 }
 
@@ -295,16 +324,21 @@ model ChatMessage {
   id             String           @id @default(uuid())
   conversationId String
   conversation   ChatConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
-  
+
   role    String // user, assistant, system
   content String
-  
+
   // AI metadata
   intent     String?
   confidence Float?
   projects   String? // JSON array of recommended project slugs
-  
+  model      String? // Model that wrote an assistant message ("fallback" = canned reply)
+  latencyMs  Int?
+  tokensIn   Int?
+  tokensOut  Int?
+
   createdAt DateTime @default(now())
 
+  @@index([conversationId, createdAt])
   @@map("chat_messages")
 }

@@ -2,103 +2,125 @@
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import Navbar from '@/components/Navbar.astro';
 import Footer from '@/components/Footer.astro';
+import { ARROW_PATH } from '@/lib/icons';
+
+// Rendered on demand so project pages can rewrite to it with a real 404 status
+export const prerender = false;
+
+const links = [
+  { href: '/servicios', label: 'Servicios', icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z' },
+  { href: '/portfolio', label: 'Portafolio', icon: 'M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z' },
+  { href: '/#nosotros', label: 'Nosotros', icon: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z' },
+  { href: '/contacto', label: 'Contacto', icon: 'M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z' },
+];
 ---
 
-<BaseLayout 
+<BaseLayout
   title="404 - Página No Encontrada | Gemini Software"
   description="La página que buscas no existe. Descubre nuestros servicios de desarrollo web, apps móviles y marketing digital."
   noindex={true}
 >
   <Navbar />
-  
-  <section class="min-h-screen flex items-center justify-center bg-dark-blue-500 relative overflow-hidden">
-    <!-- Background Elements -->
-    <div class="absolute inset-0">
-      <div class="absolute top-1/4 left-1/4 w-[500px] h-[500px] bg-cyan-500/5 rounded-full blur-[100px]"></div>
-      <div class="absolute bottom-1/4 right-1/4 w-[400px] h-[400px] bg-blue-500/5 rounded-full blur-[80px]"></div>
-      <div class="absolute inset-0 bg-[linear-gradient(rgba(0,211,255,0.02)_1px,transparent_1px),linear-gradient(90deg,rgba(0,211,255,0.02)_1px,transparent_1px)] bg-[size:60px_60px]"></div>
-    </div>
 
-    <div class="container mx-auto px-6 relative z-10 text-center">
-      <!-- 404 Animation -->
-      <div class="mb-8">
-        <h1 class="text-[150px] sm:text-[200px] lg:text-[250px] font-montserrat-alt font-light text-transparent bg-clip-text bg-gradient-to-br from-cyan-400 via-blue-500 to-cyan-600 leading-none animate-pulse">
-          404
-        </h1>
-      </div>
+  <main id="contenido" class="lost" data-parallax-root>
+    <div class="lost__glow" aria-hidden="true"></div>
+    <div class="grid-floor" aria-hidden="true"></div>
 
-      <!-- Message -->
-      <h2 class="text-3xl sm:text-4xl lg:text-5xl font-montserrat-alt font-light text-white mb-6">
-        Oops... Página no encontrada
-      </h2>
-      
-      <p class="text-lg text-white/60 max-w-2xl mx-auto mb-12">
-        La página que estás buscando no existe o ha sido movida. 
-        Pero no te preocupes, te ayudamos a encontrar lo que necesitas.
+    <div class="container-x relative text-center">
+      <!-- Layered digits: each copy sits at a different depth and follows the pointer -->
+      <p class="lost__code" aria-hidden="true">
+        <span>404</span><span>404</span><span>404</span>
       </p>
 
-      <!-- Quick Links -->
-      <div class="flex flex-col sm:flex-row gap-4 justify-center mb-16">
-        <a 
-          href="/"
-          class="group inline-block px-8 py-4 bg-gradient-to-r from-cyan-500 to-blue-500 text-white font-medium rounded-full overflow-hidden transition-all duration-300 hover:shadow-glow hover:scale-105"
-        >
-          <span class="flex items-center justify-center gap-2">
-            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-            </svg>
-            Ir al Inicio
-          </span>
+      <h1 class="h-section">Oops... Página no encontrada</h1>
+      <p class="lead mx-auto mt-5 max-w-2xl">
+        La página que estás buscando no existe o ha sido movida. Pero no te preocupes, te ayudamos a encontrar lo que necesitas.
+      </p>
+
+      <div class="mt-9 flex flex-col justify-center gap-3 sm:flex-row">
+        <a href="/" class="btn btn--primary btn--lg">
+          Ir al Inicio
+          <svg class="btn__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d={ARROW_PATH} /></svg>
         </a>
-        
-        <a 
-          href="#contacto"
-          class="group inline-block px-8 py-4 border border-white/20 text-white font-medium rounded-full backdrop-blur-sm transition-all duration-300 hover:bg-white/10 hover:border-cyan-500/50"
-        >
-          <span class="flex items-center justify-center gap-2">
-            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-            </svg>
-            Contáctanos
-          </span>
-        </a>
+        <a href="/contacto" class="btn btn--ghost btn--lg">Contáctanos</a>
       </div>
 
-      <!-- Popular Pages -->
-      <div class="max-w-4xl mx-auto">
-        <h3 class="text-white/70 text-sm uppercase tracking-wider mb-6">Páginas Populares</h3>
-        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <a href="/servicios" class="p-6 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/10 hover:border-cyan-500/30 transition-all duration-300 group">
-            <svg class="w-8 h-8 text-cyan-400 mb-3 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-            </svg>
-            <p class="text-white font-medium group-hover:text-cyan-400 transition-colors">Servicios</p>
-          </a>
-
-          <a href="/portfolio" class="p-6 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/10 hover:border-cyan-500/30 transition-all duration-300 group">
-            <svg class="w-8 h-8 text-cyan-400 mb-3 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-            </svg>
-            <p class="text-white font-medium group-hover:text-cyan-400 transition-colors">Portafolio</p>
-          </a>
-
-          <a href="/#nosotros" class="p-6 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/10 hover:border-cyan-500/30 transition-all duration-300 group">
-            <svg class="w-8 h-8 text-cyan-400 mb-3 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-            </svg>
-            <p class="text-white font-medium group-hover:text-cyan-400 transition-colors">Nosotros</p>
-          </a>
-
-          <a href="#contacto" class="p-6 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/10 hover:border-cyan-500/30 transition-all duration-300 group">
-            <svg class="w-8 h-8 text-cyan-400 mb-3 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-            </svg>
-            <p class="text-white font-medium group-hover:text-cyan-400 transition-colors">Contacto</p>
-          </a>
-        </div>
-      </div>
+      <nav class="mx-auto mt-14 max-w-3xl" aria-label="Páginas populares">
+        <h2 class="mb-5 font-montserrat text-xs font-semibold uppercase tracking-[0.14em] text-white/55">Páginas Populares</h2>
+        <ul class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {links.map((link) => (
+            <li>
+              <a href={link.href} class="lost__link">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d={link.icon} /></svg>
+                {link.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
     </div>
-  </section>
+  </main>
 
   <Footer />
 </BaseLayout>
+
+<style>
+  .lost {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: 100dvh;
+    padding: 8.5rem 0 5rem;
+    overflow: hidden;
+    background: linear-gradient(180deg, var(--ink-950) 0%, #011338 70%, var(--ink-900) 100%);
+  }
+  .lost__glow {
+    position: absolute;
+    left: 50%;
+    top: -20%;
+    width: min(64rem, 130vw);
+    aspect-ratio: 1;
+    translate: -50% 0;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(0, 120, 255, 0.45), rgba(0, 211, 255, 0.1) 55%, transparent);
+    filter: blur(20px);
+  }
+  .lost__code {
+    position: relative;
+    display: inline-block;
+    margin-bottom: 1rem;
+    font-family: 'MontserratAlt1', sans-serif;
+    font-size: clamp(7rem, 26vw, 15rem);
+    font-weight: 300;
+    line-height: 0.95;
+    letter-spacing: -0.04em;
+    perspective: 900px;
+  }
+  .lost__code span {
+    display: block;
+    background: linear-gradient(180deg, #fff 10%, var(--cyan) 55%, var(--electric));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    transform: translate3d(calc(var(--px, 0) * var(--k) * 1px), calc(var(--py, 0) * var(--k) * 1px), 0) rotateY(calc(var(--px, 0) * 10deg)) rotateX(calc(var(--py, 0) * -8deg));
+    transition: transform 0.4s var(--ease-out);
+  }
+  .lost__code span:nth-child(1) { --k: 0; position: relative; z-index: 2; filter: drop-shadow(0 20px 40px rgba(0, 150, 255, 0.5)); }
+  .lost__code span:nth-child(2), .lost__code span:nth-child(3) { position: absolute; inset: 0; }
+  .lost__code span:nth-child(2) { --k: -16; opacity: 0.28; }
+  .lost__code span:nth-child(3) { --k: -34; opacity: 0.12; }
+  .lost__link {
+    display: grid;
+    justify-items: center;
+    gap: 0.6rem;
+    padding: 1.25rem 1rem;
+    border-radius: 20px;
+    font-weight: 500;
+    color: #fff;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    transition: background-color 0.3s, border-color 0.3s, transform 0.4s var(--ease-out);
+  }
+  .lost__link:hover { background: rgba(255, 255, 255, 0.1); border-color: rgba(0, 211, 255, 0.45); transform: translateY(-4px); }
+  .lost__link svg { width: 1.8rem; height: 1.8rem; color: var(--cyan); }
+</style>

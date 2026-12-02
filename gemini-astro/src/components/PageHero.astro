@@ -1,0 +1,68 @@
+---
+// Header band for inner pages: a perspective grid floor receding to the
+// horizon under a soft glow. Pure CSS, so it costs nothing to load.
+interface Props {
+  eyebrow?: string;
+  title: string;
+  /** Second line of the heading, shown in the brand gradient. */
+  highlight?: string;
+  subtitle?: string;
+  compact?: boolean;
+}
+
+const { eyebrow, title, highlight, subtitle, compact = false } = Astro.props;
+---
+
+<section class:list={['page-hero', compact && 'page-hero--compact']}>
+  <div class="page-hero__glow" aria-hidden="true"></div>
+  <div class="grid-floor" aria-hidden="true"></div>
+
+  <div class="container-x page-hero__inner">
+    {eyebrow && <span class="eyebrow hero-in" style="--d:0">{eyebrow}</span>}
+    <h1 class="h-display page-hero__title hero-in" style="--d:1">
+      {title}
+      {highlight && <span class="text-gradient block">{highlight}</span>}
+    </h1>
+    {subtitle && <p class="lead mx-auto mt-6 max-w-2xl hero-in" style="--d:2">{subtitle}</p>}
+    <slot />
+  </div>
+</section>
+
+<style>
+  .page-hero {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: 100dvh;
+    padding: 8rem 0 6rem;
+    overflow: hidden;
+    text-align: center;
+    background: linear-gradient(180deg, var(--ink-950) 0%, #011338 70%, var(--ink-900) 100%);
+  }
+  .page-hero--compact { min-height: 0; padding: 9rem 0 3.5rem; }
+  .page-hero--compact .grid-floor { height: 45%; opacity: 0.6; }
+  .page-hero:not(.page-hero--compact) .grid-floor { height: 46%; }
+  .page-hero__glow {
+    position: absolute;
+    left: 50%;
+    top: -30%;
+    width: min(70rem, 130vw);
+    aspect-ratio: 1;
+    translate: -50% 0;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(0, 120, 255, 0.5), rgba(0, 211, 255, 0.12) 55%, transparent);
+    filter: blur(20px);
+  }
+  .page-hero__inner { position: relative; z-index: 1; }
+  .page-hero__title {
+    margin-top: 1.25rem;
+    font-size: clamp(2.3rem, 5.6vw, 4.4rem);
+  }
+  .hero-in {
+    animation: page-hero-in 1s var(--ease-out) both;
+    animation-delay: calc(var(--d, 0) * 100ms + 80ms);
+  }
+  @keyframes page-hero-in {
+    from { opacity: 0; translate: 0 26px; filter: blur(6px); }
+  }
+</style>

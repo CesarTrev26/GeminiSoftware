@@ -1,15 +1,26 @@
-# fly.toml app configuration file generated for gemini-backend on 2026-01-23T00:24:47-06:00
-#
-# See https://fly.io/docs/reference/configuration/ for information about how to use this file.
-#
+# Fly.io configuration for the Gemini Software API.
+# Deploys run from GitHub Actions (.github/workflows/deploy-backend.yml);
+# see docs/DEPLOYMENT.md. Reference: https://fly.io/docs/reference/configuration/
 
 app = 'gemini-backend'
 primary_region = 'dfw'
+# Give in-flight requests and lead emails time to finish on deploy
+kill_signal = 'SIGTERM'
+kill_timeout = '30s'
 
 [build]
 
 [deploy]
-  release_command = "npx prisma migrate deploy"
+  # No release_command: release machines do not mount the volume, so a
+  # migration there never touches the real database. docker-entrypoint.sh
+  # backs up the database and runs `prisma migrate deploy` on start instead.
+  strategy = 'rolling'
+
+[env]
+  NODE_ENV = 'production'
+  DATA_DIR = '/data'
+  UPLOAD_DIR = '/data/uploads'
+  BACKUP_DIR = '/data/backups'
 
 [http_service]
   internal_port = 3001
@@ -19,12 +30,18 @@ primary_region = 'dfw'
   min_machines_running = 1
   processes = ['app']
 
+  [[http_service.checks]]
+    grace_period = '30s'
+    interval = '30s'
+    method = 'GET'
+    path = '/api/health'
+    timeout = '5s'
+
 [[vm]]
   memory = '1gb'
   cpu_kind = 'shared'
   cpus = 1
-  memory_mb = 1024
 
 [mounts]
-  source = "data"
-  destination = "/data"
+  source = 'data'
+  destination = '/data'

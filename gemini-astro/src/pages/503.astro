@@ -1,0 +1,64 @@
+---
+// Shown when the backend cannot be reached while rendering a page on demand.
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Navbar from '@/components/Navbar.astro';
+import Footer from '@/components/Footer.astro';
+import { whatsappLink } from '@/lib/config';
+
+export const prerender = false;
+
+Astro.response.status = 503;
+Astro.response.headers.set('Retry-After', '120');
+Astro.response.headers.set('Cache-Control', 'no-store');
+---
+
+<BaseLayout
+  title="Servicio no disponible temporalmente | Gemini Software"
+  description="No pudimos cargar esta página en este momento. Intenta de nuevo en unos minutos."
+  noindex={true}
+>
+  <Navbar />
+
+  <main id="contenido" class="down">
+    <div class="down__glow" aria-hidden="true"></div>
+    <div class="grid-floor" aria-hidden="true"></div>
+
+    <div class="container-x relative text-center">
+      <span class="eyebrow">Error 503</span>
+      <h1 class="h-section mt-6">No pudimos cargar esta página</h1>
+      <p class="lead mx-auto mt-5 max-w-2xl">
+        Nuestro servidor tardó demasiado en responder. No es un problema de tu conexión: intenta de nuevo en unos minutos.
+      </p>
+      <div class="mt-9 flex flex-col justify-center gap-3 sm:flex-row">
+        <a href="" class="btn btn--primary btn--lg" onclick="location.reload(); return false;">Reintentar</a>
+        <a href="/portfolio" class="btn btn--ghost btn--lg">Ver el portafolio</a>
+        <a href={whatsappLink()} target="_blank" rel="noopener" data-track="whatsapp" class="btn btn--ghost btn--lg">WhatsApp</a>
+      </div>
+    </div>
+  </main>
+
+  <Footer />
+</BaseLayout>
+
+<style>
+  .down {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: 100dvh;
+    padding: 8.5rem 0 5rem;
+    overflow: hidden;
+    background: linear-gradient(180deg, var(--ink-950) 0%, #011338 70%, var(--ink-900) 100%);
+  }
+  .down__glow {
+    position: absolute;
+    left: 50%;
+    top: -20%;
+    width: min(64rem, 130vw);
+    aspect-ratio: 1;
+    translate: -50% 0;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(0, 120, 255, 0.45), rgba(0, 211, 255, 0.1) 55%, transparent);
+    filter: blur(20px);
+  }
+</style>

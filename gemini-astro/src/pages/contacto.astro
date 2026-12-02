@@ -3,6 +3,7 @@ export const prerender = true;
 
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import Navbar from '@/components/Navbar.astro';
+import PageHero from '@/components/PageHero.astro';
 import Contact from '@/components/Contact.astro';
 import Footer from '@/components/Footer.astro';
 
@@ -14,7 +15,7 @@ const seoData = {
 
 <BaseLayout title={seoData.title} description={seoData.description}>
   <Fragment slot="head">
-    <script type="application/ld+json" set:html={JSON.stringify({
+    <script is:inline type="application/ld+json" set:html={JSON.stringify({
       "@context": "https://schema.org",
       "@type": "ContactPage",
       "name": "Contacto - Gemini Software",
@@ -24,7 +25,7 @@ const seoData = {
         "@type": "Organization",
         "name": "Gemini Software",
         "telephone": "+52 81 3660 0062",
-        "email": "contacto@geminisoftware.mx",
+        "email": "contact@geminisoftware.mx",
         "address": {
           "@type": "PostalAddress",
           "addressLocality": "Monterrey",
@@ -37,20 +38,14 @@ const seoData = {
 
   <Navbar variant="transparent" />
   
-  <main>
-    <!-- Hero Mini -->
-    <section class="hero-gradient pt-32 pb-8 relative">
-      <div class="container mx-auto px-6 lg:px-12 text-center">
-        <h1 class="text-4xl sm:text-5xl font-montserrat-alt font-light text-white mb-4">
-          Hablemos de tu
-          <span class="text-cyan-400"> proyecto</span>
-        </h1>
-        <p class="text-lg text-white/60 max-w-xl mx-auto">
-          Estamos listos para convertir tus ideas en realidad digital.
-        </p>
-      </div>
-    </section>
-    
+  <main id="contenido">
+    <PageHero
+      compact
+      eyebrow="Contacto"
+      title="Hablemos de tu"
+      highlight="proyecto"
+      subtitle="Estamos listos para convertir tus ideas en realidad digital."
+    />
     <Contact />
   </main>
   

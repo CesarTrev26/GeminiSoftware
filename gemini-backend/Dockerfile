@@ -1,38 +1,40 @@
-FROM node:20-slim
+# Gemini Software API image (Fly.io). See docs/DEPLOYMENT.md.
 
-# Install OpenSSL 3 and other dependencies
-RUN apt-get update && apt-get install -y openssl ca-certificates && rm -rf /var/lib/apt/lists/*
-
+FROM node:22-slim AS base
+# OpenSSL for the Prisma engines, CA certificates for SMTP and the Gemini API
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends openssl ca-certificates \
+  && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 
-# Copy package files
+# ---------- build ----------
+FROM base AS build
 COPY package*.json ./
-COPY prisma ./prisma/
-
-# Install ALL dependencies (including dev for build)
-RUN npm ci
-
-# Copy source code
+COPY prisma ./prisma
+RUN npm ci --include=dev
 COPY . .
+RUN npm run build \
+  && npm prune --omit=dev
 
-# Clean any cached Prisma client and generate fresh with correct binary target
-RUN rm -rf node_modules/.prisma node_modules/@prisma/client
-RUN npx prisma generate
+# ---------- runtime ----------
+FROM base
+ARG APP_VERSION=dev
+ENV NODE_ENV=production \
+    APP_VERSION=$APP_VERSION \
+    DATA_DIR=/data
 
-# Build TypeScript (includes lint + type-check)
-RUN npm run build
+COPY --from=build /app/package.json ./package.json
+COPY --from=build /app/node_modules ./node_modules
+COPY --from=build /app/dist ./dist
+COPY --from=build /app/prisma ./prisma
+COPY docker-entrypoint.sh ./docker-entrypoint.sh
+# Strip Windows line endings in case the file was edited on Windows
+RUN sed -i 's/\r$//' docker-entrypoint.sh && chmod +x docker-entrypoint.sh
 
-# Remove dev dependencies to reduce image size
-RUN npm prune --production
-
-# Create uploads directory
-RUN mkdir -p /app/uploads
-
-# Expose port
 EXPOSE 3001
 
-# Health check endpoint
-HEALTHCHECK --interval=30s --timeout=3s --start-period=10s \
-  CMD node -e "require('http').get('http://localhost:3001/health', (r) => { process.exit(r.statusCode === 200 ? 0 : 1); })"
+# Fly.io uses the [[http_service.checks]] in fly.toml; this one is for local Docker
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s \
+  CMD node -e "require('http').get('http://localhost:3001/health', (r) => process.exit(r.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))"
 
-CMD ["node", "dist/server.js"]
+CMD ["./docker-entrypoint.sh"]

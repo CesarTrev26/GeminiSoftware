@@ -1,172 +1,190 @@
 import express from 'express';
+import type { Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import compression from 'compression';
 import rateLimit from 'express-rate-limit';
-import path from 'path';
-import { config } from './config';
-import routes from './routes';
+import { config, configWarnings } from './config';
+import routes, { health } from './routes';
 import { seedAdminUser } from './controllers/authController';
+import { startupState } from './controllers/systemController';
+import { configureDatabase, prisma } from './lib/prisma';
+import { loginLimiter } from './middleware/rateLimits';
+import { getKnowledge } from './services/ai/knowledge';
+import { flushLeadAnalyses } from './services/ai/leads';
+import { startBackupSchedule, stopBackupSchedule } from './services/backup';
+import { flushSiteRebuild } from './services/siteRebuild';
+import { ensureUploadDirs, uploadsDir } from './services/uploads';
 
 const app = express();
 
-// Trust proxy - Required for Fly.io and other reverse proxies
+// Fly.io terminates TLS in front of the app; trust its X-Forwarded-For so
+// rate limits and logs see the visitor's IP
 app.set('trust proxy', 1);
+app.disable('x-powered-by');
 
-// CORS - Must be before other middleware
-app.use(cors({
-  origin: (origin, callback) => {
-    const allowedOrigins = Array.isArray(config.cors.origin) 
-      ? config.cors.origin 
-      : [config.cors.origin];
-    
-    console.log(`[CORS] Request from origin: ${origin || 'NO ORIGIN (SSR)'}`);
-    console.log(`[CORS] Allowed origins:`, allowedOrigins);
-    
-    // Allow requests with no origin (like mobile apps, Postman, or SSR)
-    if (!origin) {
-      console.log(`[CORS] ✓ Allowed (no origin)`);
-      callback(null, true);
-      return;
-    }
-    
-    // Check exact match in allowed origins
-    if (allowedOrigins.includes(origin)) {
-      console.log(`[CORS] ✓ Allowed (exact match)`);
-      callback(null, true);
-      return;
-    }
-    
-    // Allow Vercel preview URLs (*.vercel.app)
-    if (origin.includes('.vercel.app')) {
-      console.log(`[CORS] ✓ Allowed (Vercel preview)`);
-      callback(null, true);
-      return;
-    }
-    
-    console.log(`[CORS] ✗ Blocked`);
-    callback(new Error('Not allowed by CORS'));
-  },
-  credentials: true,
-}));
+// CORS - must be before other middleware
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      // No Origin header: server-side rendering, curl, health checks
+      if (!origin) return callback(null, true);
+      if (config.cors.origin.includes(origin)) return callback(null, true);
 
-// Static files for uploads - Before helmet to avoid CORS issues
-app.use('/uploads', express.static(path.join(__dirname, '../uploads'), {
-  setHeaders: (res) => {
-    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
-    res.setHeader('Access-Control-Allow-Origin', '*');
-  }
-}));
+      let hostname = '';
+      try {
+        hostname = new URL(origin).hostname;
+      } catch {
+        hostname = '';
+      }
+      // In development, accept the site on any local port: Astro moves to
+      // 4322, 4323… when 4321 is already taken
+      const isLoopback = hostname === 'localhost' || hostname === '127.0.0.1';
+      if (isLoopback && !config.isProduction) return callback(null, true);
+      // Vercel preview deployments (*.vercel.app)
+      if (hostname.endsWith('.vercel.app')) return callback(null, true);
 
-// Security middleware
-app.use(helmet({
-  crossOriginResourcePolicy: { policy: "cross-origin" }
-}));
+      console.warn(`[CORS] Blocked origin: ${origin}`);
+      callback(Object.assign(new Error('Not allowed by CORS'), { status: 403 }));
+    },
+    credentials: true,
+  }),
+);
 
-// Compression
-app.use(compression());
+// Uploaded images. Before helmet so the cross-origin headers below win.
+// File names are unique per upload, so browsers may cache them for a year.
+app.use(
+  '/uploads',
+  express.static(uploadsDir, {
+    maxAge: '365d',
+    immutable: true,
+    setHeaders: (res) => {
+      res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+      res.setHeader('Access-Control-Allow-Origin', '*');
+    },
+  }),
+);
 
-// Rate limiting
-const limiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 500, // limit each IP to 500 requests per windowMs
-  message: {
-    success: false,
-    message: 'Demasiadas solicitudes, por favor intenta de nuevo más tarde.',
-  },
-});
-app.use('/api/', limiter);
+app.use(
+  helmet({
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
+  }),
+);
 
-// Body parsing
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+// Compress JSON, but never the chat stream: compression buffers it
+app.use(
+  compression({
+    filter: (req, res) => {
+      const type = String(res.getHeader('Content-Type') ?? '');
+      if (type.includes('text/event-stream')) return false;
+      return compression.filter(req, res);
+    },
+  }),
+);
 
-// API routes
+// Health checks are not rate limited (Fly.io polls them)
+app.get('/health', health);
+
+// General limit; stricter ones are applied per route (src/middleware/rateLimits.ts)
+app.use(
+  '/api/',
+  rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 500,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    skip: (req) => req.path === '/health',
+    message: {
+      success: false,
+      message: 'Demasiadas solicitudes, por favor intenta de nuevo más tarde.',
+    },
+  }),
+);
+app.use('/api/auth/login', loginLimiter);
+
+app.use(express.json({ limit: '2mb' }));
+app.use(express.urlencoded({ extended: true, limit: '2mb' }));
+
 app.use('/api', routes);
 
-// Root route
-app.get('/', (req, res) => {
+app.get('/', (_req, res) => {
   res.json({
     name: 'Gemini Software API',
-    version: '1.0.0',
-    docs: '/api/health',
-    endpoints: {
-      projects: '/api/projects',
-      contacts: '/api/contacts',
-      auth: '/api/auth',
-    },
+    version: config.version,
+    health: '/api/health',
+    docs: 'https://github.com/CesarTrev26/GeminiSoftware/blob/main/docs/API.md',
   });
 });
 
-// 404 handler
-app.use((req, res) => {
+app.use((_req, res) => {
   res.status(404).json({
     success: false,
     message: 'Ruta no encontrada',
   });
 });
 
-// Error handler
-app.use((err: Error & { status?: number }, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
-  console.error('Error:', err);
-  
-  res.status(err.status || 500).json({
+// Errors thrown by middleware (bad JSON, body too large, CORS…)
+app.use((err: Error & { status?: number; statusCode?: number; type?: string }, _req: Request, res: Response, _next: NextFunction) => {
+  const status = err.status ?? err.statusCode ?? 500;
+  if (status >= 500) console.error('Error:', err);
+  const messages: Record<string, string> = {
+    'entity.parse.failed': 'El cuerpo de la solicitud no es JSON válido',
+    'entity.too.large': 'La solicitud es demasiado grande',
+  };
+  res.status(status).json({
     success: false,
-    message: err.message || 'Error interno del servidor',
-    ...(config.nodeEnv === 'development' && { stack: err.stack }),
+    message: (err.type && messages[err.type]) || (status >= 500 ? 'Error interno del servidor' : err.message),
+    ...(config.nodeEnv === 'development' && status >= 500 && { stack: err.stack }),
   });
 });
 
-// Start server
-const start = async () => {
-  try {
-    // Seed admin user
-    await seedAdminUser();
-    
-    app.listen(config.port, () => {
-      // Determine server URL based on environment
-      const getServerUrl = () => {
-        if (process.env.FLY_APP_NAME) {
-          return `https://${process.env.FLY_APP_NAME}.fly.dev`;
-        }
-        if (config.nodeEnv === 'production' && process.env.RENDER_EXTERNAL_URL) {
-          return process.env.RENDER_EXTERNAL_URL;
-        }
-        return `http://localhost:${config.port}`;
-      };
-
-      const serverUrl = getServerUrl();
-
-      console.log(`
-╔═══════════════════════════════════════════════════════════╗
-║                                                           ║
-║   Gemini Software API!!                                   ║
-║                                                           ║
-║   Server running on ↓                                     ║
-║   ${serverUrl.padEnd(30)}                                 ║
-║   Environment ↓                                           ║
-║   ${config.nodeEnv.padEnd(39)}                            ║
-║                                                           ║
-║   Endpoints:                                              ║
-║   • GET  /               - API info                       ║
-║   • GET  /api/health     - Health check                   ║
-║   • GET  /api/projects      - List all projects           ║
-║   • GET  /api/projects/:id  - Get single project          ║
-║   • POST /api/projects      - Create project (admin)      ║
-║   • PUT  /api/projects/:id  - Update project (admin)      ║
-║   • DEL  /api/projects/:id  - Delete project (admin)      ║
-║   • POST /api/contacts      - Submit contact form         ║
-║   • GET  /api/contacts      - List contacts (admin)       ║
-║   • POST /api/auth/login    - Login                       ║
-║   • POST /api/auth/register - Register (admin)            ║
-║                                                           ║
-╚═══════════════════════════════════════════════════════════╝
-      `);
-    });
-  } catch (error) {
-    console.error('Failed to start server:', error);
-    process.exit(1);
+async function start() {
+  for (const warning of configWarnings()) {
+    console.warn(`⚠️  ${warning}`);
   }
-};
 
-start();
+  const { journalMode } = await configureDatabase();
+  startupState.journalMode = journalMode;
+  await seedAdminUser();
+  ensureUploadDirs();
+  startBackupSchedule();
+  // Warm the assistant's catalog so the first chat message is not slower
+  getKnowledge().catch((error) => console.warn('[ai] Could not load the catalog yet:', error));
+
+  const server = app.listen(config.port, () => {
+    console.log(
+      [
+        `Gemini Software API ${config.version} (${config.nodeEnv}) listening on port ${config.port}`,
+        `  database: ${config.paths.databaseFile ?? 'not SQLite'} (journal: ${journalMode ?? 'n/a'})`,
+        `  uploads:  ${uploadsDir}`,
+        `  backups:  ${config.paths.backupsDir}`,
+      ].join('\n'),
+    );
+  });
+
+  // Fly.io sends SIGINT/SIGTERM before replacing the machine: finish the
+  // requests in flight, let lead alerts go out, then close the database
+  let stopping = false;
+  const shutdown = (signal: string) => {
+    if (stopping) return;
+    stopping = true;
+    console.log(`${signal} received, shutting down…`);
+    stopBackupSchedule();
+    const force = setTimeout(() => process.exit(1), 15_000);
+    force.unref();
+    server.close(async () => {
+      await flushLeadAnalyses().catch(() => undefined);
+      await flushSiteRebuild().catch(() => undefined);
+      await prisma.$disconnect().catch(() => undefined);
+      process.exit(0);
+    });
+  };
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
+}
+
+start().catch(async (error) => {
+  console.error('Failed to start server:', error);
+  await prisma.$disconnect().catch(() => undefined);
+  process.exit(1);
+});
