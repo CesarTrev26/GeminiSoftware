@@ -22,8 +22,10 @@ RUN npm run build \
 
 # ---------- runtime ----------
 FROM base
-# Railway passes RAILWAY_GIT_COMMIT_SHA at runtime; APP_VERSION is for other hosts
-ARG APP_VERSION=dev
+# Railway passes RAILWAY_GIT_COMMIT_SHA at runtime, which the API shows as its
+# version. APP_VERSION (empty by default, so it does not hide that) is for
+# other hosts: docker build --build-arg APP_VERSION=<sha>
+ARG APP_VERSION=
 ENV NODE_ENV=production \
     APP_VERSION=$APP_VERSION
 
