@@ -132,8 +132,8 @@ answered "no longer available to new users". In that test `gemini-3.5-flash`
 timed out (29 s) and `gemini-3.7-flash` was overloaded and rejects
 `thinkingLevel: MINIMAL`, which is why the lite models are the defaults.
 
-To change model: `fly secrets set GEMINI_MODEL=<name> -a gemini-backend`
-(restarts the machine). Check the overview card afterwards.
+To change model: Railway → `gemini-backend` → **Variables** →
+`GEMINI_MODEL=<name>`, then **Deploy**. Check the overview card afterwards.
 
 ## Cost and monitoring
 

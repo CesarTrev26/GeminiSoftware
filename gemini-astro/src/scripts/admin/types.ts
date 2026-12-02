@@ -137,9 +137,10 @@ export interface SystemStatus {
   environment: string;
   startedAt: string;
   uptimeSeconds: number;
-  database: { ok: boolean; journalMode: string | null; sizeBytes: number | null; lastMigration: string | null };
+  database: { ok: boolean; engine: string; sizeBytes: number | null; lastMigration: string | null };
   backups: { enabled: boolean; count: number; keep: number; latest: { name: string; bytes: number; createdAt: string } | null };
-  uploads: { writable: boolean; onVolume: boolean; files: number; bytes: number };
+  /** Images and backups: the Railway bucket in production, a local folder in development */
+  uploads: { storage: 'bucket' | 'disk'; writable: boolean; files: number; bytes: number };
   email: { configured: boolean; host: string; lastSentAt: string | null; lastError: string | null; lastErrorAt: string | null };
   /** Automatic website rebuild after content changes (Vercel deploy hook) */
   site?: { autoRebuild: boolean; pending: boolean; lastTriggeredAt: string | null; lastError: string | null };

@@ -7,18 +7,18 @@ import rateLimit from 'express-rate-limit';
 import { config, configWarnings } from './config';
 import routes, { health } from './routes';
 import { seedAdminUser } from './controllers/authController';
-import { startupState } from './controllers/systemController';
-import { configureDatabase, prisma } from './lib/prisma';
+import { prisma } from './lib/prisma';
 import { loginLimiter } from './middleware/rateLimits';
 import { getKnowledge } from './services/ai/knowledge';
 import { flushLeadAnalyses } from './services/ai/leads';
 import { startBackupSchedule, stopBackupSchedule } from './services/backup';
 import { flushSiteRebuild } from './services/siteRebuild';
-import { ensureUploadDirs, uploadsDir } from './services/uploads';
+import { storage } from './services/storage';
+import { serveUpload } from './services/uploads';
 
 const app = express();
 
-// Fly.io terminates TLS in front of the app; trust its X-Forwarded-For so
+// Railway terminates TLS in front of the app; trust its X-Forwarded-For so
 // rate limits and logs see the visitor's IP
 app.set('trust proxy', 1);
 app.disable('x-powered-by');
@@ -51,19 +51,9 @@ app.use(
   }),
 );
 
-// Uploaded images. Before helmet so the cross-origin headers below win.
-// File names are unique per upload, so browsers may cache them for a year.
-app.use(
-  '/uploads',
-  express.static(uploadsDir, {
-    maxAge: '365d',
-    immutable: true,
-    setHeaders: (res) => {
-      res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
-      res.setHeader('Access-Control-Allow-Origin', '*');
-    },
-  }),
-);
+// Uploaded images, streamed from storage (the bucket is private). Before
+// helmet so their cross-origin headers win.
+app.get('/uploads/*', serveUpload);
 
 app.use(
   helmet({
@@ -82,7 +72,7 @@ app.use(
   }),
 );
 
-// Health checks are not rate limited (Fly.io polls them)
+// Health checks are not rate limited (Railway polls them)
 app.get('/health', health);
 
 // General limit; stricter ones are applied per route (src/middleware/rateLimits.ts)
@@ -143,10 +133,7 @@ async function start() {
     console.warn(`⚠️  ${warning}`);
   }
 
-  const { journalMode } = await configureDatabase();
-  startupState.journalMode = journalMode;
   await seedAdminUser();
-  ensureUploadDirs();
   startBackupSchedule();
   // Warm the assistant's catalog so the first chat message is not slower
   getKnowledge().catch((error) => console.warn('[ai] Could not load the catalog yet:', error));
@@ -155,14 +142,12 @@ async function start() {
     console.log(
       [
         `Gemini Software API ${config.version} (${config.nodeEnv}) listening on port ${config.port}`,
-        `  database: ${config.paths.databaseFile ?? 'not SQLite'} (journal: ${journalMode ?? 'n/a'})`,
-        `  uploads:  ${uploadsDir}`,
-        `  backups:  ${config.paths.backupsDir}`,
+        `  storage: ${storage.kind === 'bucket' ? 'Railway bucket' : config.paths.storageDir}`,
       ].join('\n'),
     );
   });
 
-  // Fly.io sends SIGINT/SIGTERM before replacing the machine: finish the
+  // Railway sends SIGTERM before replacing the container: finish the
   // requests in flight, let lead alerts go out, then close the database
   let stopping = false;
   const shutdown = (signal: string) => {

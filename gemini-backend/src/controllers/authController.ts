@@ -15,8 +15,7 @@ const DUMMY_HASH = bcrypt.hashSync('not-a-real-password', 10);
 // ============================================
 export const login = async (req: Request, res: Response) => {
   try {
-    // Not lowercased: SQLite compares case-sensitively and existing accounts
-    // may have been created with capitals
+    // Stored emails may have capitals: exact match first, then ignoring case
     const email = typeof req.body?.email === 'string' ? req.body.email.trim() : '';
     const password = typeof req.body?.password === 'string' ? req.body.password : '';
     
@@ -27,8 +26,10 @@ export const login = async (req: Request, res: Response) => {
       });
     }
     
-    const user = await prisma.user.findUnique({ where: { email } });
-    
+    const user =
+      (await prisma.user.findUnique({ where: { email } })) ??
+      (await prisma.user.findFirst({ where: { email: { equals: email, mode: 'insensitive' } } }));
+
     if (!user) {
       await bcrypt.compare(password, DUMMY_HASH);
       return res.status(401).json({

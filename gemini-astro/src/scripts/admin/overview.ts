@@ -36,13 +36,15 @@ function systemRows(s: SystemStatus): string {
   const backupAge = s.backups.latest ? Date.now() - new Date(s.backups.latest.createdAt).getTime() : Infinity;
   const aiFailing = Boolean(s.ai.lastErrorAt && (!s.ai.lastOkAt || s.ai.lastErrorAt > s.ai.lastOkAt));
   const mailFailing = Boolean(s.email.lastErrorAt && (!s.email.lastSentAt || s.email.lastErrorAt > s.email.lastSentAt));
+  // A server's own disk is wiped on every deploy: production needs the bucket
+  const filesAtRisk = s.uploads.storage !== 'bucket' && s.environment === 'production';
 
   return [
     statusRow(
       'Base de datos',
       s.database.ok ? 'Correcta' : 'Error',
       s.database.ok ? 'good' : 'bad',
-      `${esc(fmtBytes(s.database.sizeBytes))}${s.database.lastMigration ? ` · migración ${esc(s.database.lastMigration.slice(0, 8))}` : ''}`,
+      `PostgreSQL · ${esc(fmtBytes(s.database.sizeBytes))}${s.database.lastMigration ? ` · migración ${esc(s.database.lastMigration.slice(0, 8))}` : ''}`,
     ),
     statusRow(
       'Respaldos',
@@ -54,9 +56,9 @@ function systemRows(s: SystemStatus): string {
     ),
     statusRow(
       'Imágenes',
-      s.uploads.writable ? (s.uploads.onVolume || s.environment !== 'production' ? 'Correctas' : 'Fuera del volumen') : 'Sin escritura',
-      s.uploads.writable && (s.uploads.onVolume || s.environment !== 'production') ? 'good' : 'bad',
-      `${fmtNumber(s.uploads.files)} archivos · ${esc(fmtBytes(s.uploads.bytes))}`,
+      !s.uploads.writable ? 'Sin acceso' : filesAtRisk ? 'Sin bucket' : 'Correctas',
+      s.uploads.writable && !filesAtRisk ? 'good' : 'bad',
+      `${fmtNumber(s.uploads.files)} archivos · ${esc(fmtBytes(s.uploads.bytes))} · ${s.uploads.storage === 'bucket' ? 'bucket de Railway' : 'carpeta local'}`,
     ),
     statusRow(
       'Correo',

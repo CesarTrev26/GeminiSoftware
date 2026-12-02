@@ -2,11 +2,29 @@
   "version": "2.0.0",
   "tasks": [
     {
+      "label": "Start Local Database",
+      "detail": "PostgreSQL on localhost:5434 (npm run db:dev)",
+      "type": "shell",
+      "command": "npm run db:dev",
+      "options": { "cwd": "${workspaceFolder}/gemini-backend" },
+      "isBackground": true,
+      "problemMatcher": {
+        "owner": "gemini-db",
+        "pattern": [{ "regexp": "^__no_problems__$", "file": 1, "location": 2, "message": 3 }],
+        "background": {
+          "activeBegins": true,
+          "beginsPattern": "db:dev",
+          "endsPattern": "PostgreSQL (ready|already running)|did not start|non-ASCII"
+        }
+      }
+    },
+    {
       "label": "Start Gemini Backend",
       "detail": "API on http://localhost:3001 (restarts on file changes)",
       "type": "shell",
       "command": "npm run dev",
       "options": { "cwd": "${workspaceFolder}/gemini-backend" },
+      "dependsOn": ["Start Local Database"],
       "isBackground": true,
       "problemMatcher": [],
       "group": "build"
@@ -52,6 +70,14 @@
       "problemMatcher": []
     },
     {
+      "label": "Restore Backup Into Local Database",
+      "detail": "Loads a backup file (.json.gz) into the local database; existing rows are kept",
+      "type": "shell",
+      "command": "npm run db:restore -- \"${input:backupFile}\"",
+      "options": { "cwd": "${workspaceFolder}/gemini-backend" },
+      "problemMatcher": []
+    },
+    {
       "label": "Prisma Generate",
       "detail": "Stop the backend first on Windows (it locks the engine file)",
       "type": "shell",
@@ -80,6 +106,11 @@
       "id": "migrationName",
       "type": "promptString",
       "description": "Migration name (snake_case, e.g. add_project_video)"
+    },
+    {
+      "id": "backupFile",
+      "type": "promptString",
+      "description": "Path of the backup file (e.g. downloaded from the Railway bucket's backups/ folder)"
     }
   ]
 }

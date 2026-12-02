@@ -83,7 +83,7 @@ node scripts-consolidated.js update-project-metrics
 **Environment Variables:**
 - `ADMIN_EMAIL` - Admin email (default: admin@geminisoftware.mx)
 - `ADMIN_PASSWORD` - Admin password
-- `API_URL` - API base URL (default: https://gemini-backend.fly.dev/api)
+- `API_URL` - API base URL (default: https://api.geminisoftware.mx/api)
 
 ## 🛠️ Database Update Commands (Direct)
 

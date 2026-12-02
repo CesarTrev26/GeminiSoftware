@@ -1,20 +1,16 @@
-// SQLite backups on the data volume.
+// Application backups: a full JSON export of the database (see dataset.ts),
+// gzip-compressed and stored in the bucket under backups/ (browsable and
+// downloadable from the Railway dashboard: bucket → Files → backups).
 //
-// `VACUUM INTO` writes a consistent, compacted copy of the live database even
-// while the API is serving requests (copying the .db file is not safe in WAL
-// mode: recent writes live in the -wal file). Backups are taken:
-// - before migrations, by the container entrypoint (scripts/backup.ts)
-// - every BACKUP_INTERVAL_HOURS while the API runs
-// - on demand from the admin panel
-// Only the newest BACKUP_KEEP files are kept. They protect against a bad
-// migration or an accidental delete; the Fly volume snapshots (daily, 5 days)
-// protect against losing the volume itself. See docs/DATABASE.md.
-import fs from 'fs';
-import path from 'path';
+// They complement Railway's own Postgres volume backups (enable Daily in the
+// Postgres service → Backups tab): those restore the whole volume inside
+// Railway, these can be downloaded and restored anywhere with
+// `npm run db:restore -- <file>`. See docs/DATABASE.md.
 import { config } from '../config';
-import { isSqlite, prisma } from '../lib/prisma';
+import { encodeDataset, exportDataset } from './dataset';
+import { storage } from './storage';
 
-const PREFIX = 'gemini-';
+const PREFIX = 'backups/';
 
 export interface BackupFile {
   name: string;
@@ -22,58 +18,46 @@ export interface BackupFile {
   createdAt: string;
 }
 
-export function listBackups(): BackupFile[] {
-  const dir = config.paths.backupsDir;
-  if (!fs.existsSync(dir)) return [];
-  return fs
-    .readdirSync(dir)
-    .filter((name) => name.startsWith(PREFIX) && name.endsWith('.db'))
-    .map((name) => {
-      const stat = fs.statSync(path.join(dir, name));
-      return { name, bytes: stat.size, createdAt: stat.mtime.toISOString() };
-    })
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+export async function listBackups(): Promise<BackupFile[]> {
+  const objects = await storage.list(PREFIX);
+  return objects
+    .filter((item) => /^backups\/gemini-.*\.json\.gz$/.test(item.key))
+    .map((item) => ({ name: item.key.slice(PREFIX.length), bytes: item.size, createdAt: item.lastModified.toISOString() }))
+    .sort((a, b) => b.name.localeCompare(a.name)); // names start with the timestamp
 }
 
-export function pruneBackups(keep = config.backups.keep): number {
-  const stale = listBackups().slice(Math.max(keep, 1));
-  for (const backup of stale) {
-    fs.unlinkSync(path.join(config.paths.backupsDir, backup.name));
-  }
-  return stale.length;
+export async function pruneBackups(keep = config.backups.keep): Promise<number> {
+  const stale = (await listBackups()).slice(Math.max(keep, 1));
+  if (!stale.length) return 0;
+  return storage.remove(stale.map((backup) => PREFIX + backup.name));
 }
 
-/** Writes a backup and returns it, or null when there is nothing to back up. */
-export async function backupDatabase(reason = 'manual'): Promise<BackupFile | null> {
-  const source = config.paths.databaseFile;
-  if (!isSqlite || !source || !fs.existsSync(source)) return null;
-
-  fs.mkdirSync(config.paths.backupsDir, { recursive: true });
+export async function backupDatabase(reason = 'manual'): Promise<BackupFile> {
   const stamp = new Date().toISOString().replace(/[:.]/g, '-').replace('T', '_').slice(0, 19);
-  const name = `${PREFIX}${stamp}-${reason.replace(/[^a-z0-9-]/gi, '')}.db`;
-  const target = path.join(config.paths.backupsDir, name);
-
-  // The path is built by us (no user input); quotes are doubled for SQL anyway
-  await prisma.$executeRawUnsafe(`VACUUM INTO '${target.replace(/'/g, "''")}'`);
-  pruneBackups();
-  const stat = fs.statSync(target);
-  console.log(`[backup] ${name} (${Math.round(stat.size / 1024)} KB)`);
-  return { name, bytes: stat.size, createdAt: stat.mtime.toISOString() };
+  const name = `gemini-${stamp}-${reason.replace(/[^a-z0-9-]/gi, '')}.json.gz`;
+  const data = encodeDataset(await exportDataset());
+  await storage.put(PREFIX + name, data, 'application/gzip');
+  await pruneBackups();
+  console.log(`[backup] ${name} (${Math.round(data.length / 1024)} KB, ${storage.kind})`);
+  return { name, bytes: data.length, createdAt: new Date().toISOString() };
 }
 
 let timer: NodeJS.Timeout | null = null;
 
-/** Takes a backup now if the newest one is older than the interval, then on a timer. */
+/** Backs up now if the newest backup is older than the interval, then on a timer. */
 export function startBackupSchedule(): void {
-  if (!config.backups.enabled || !isSqlite || timer) return;
+  if (!config.backups.enabled || timer) return;
   const intervalMs = Math.max(config.backups.intervalHours, 1) * 60 * 60 * 1000;
   const run = () => backupDatabase('scheduled').catch((error) => console.error('[backup] Scheduled backup failed:', error));
 
-  const newest = listBackups()[0];
-  if (!newest || Date.now() - new Date(newest.createdAt).getTime() > intervalMs) {
-    // Let the server finish starting first
-    setTimeout(run, 30_000).unref();
-  }
+  listBackups()
+    .then((backups) => {
+      const newest = backups[0];
+      if (!newest || Date.now() - new Date(newest.createdAt).getTime() > intervalMs) {
+        setTimeout(run, 30_000).unref(); // let the server finish starting first
+      }
+    })
+    .catch((error) => console.warn('[backup] Could not list backups:', error instanceof Error ? error.message : error));
   timer = setInterval(run, intervalMs);
   timer.unref();
 }

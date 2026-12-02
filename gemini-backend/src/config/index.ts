@@ -1,7 +1,6 @@
 // All configuration comes from environment variables (see .env.example and
 // docs/CONFIGURATION.md). Nothing else in the code should read process.env.
 import dotenv from 'dotenv';
-import fs from 'fs';
 import path from 'path';
 
 dotenv.config();
@@ -29,23 +28,24 @@ const backendRoot = path.resolve(__dirname, '..', '..');
 const fromRoot = (target: string) => (path.isAbsolute(target) ? target : path.resolve(backendRoot, target));
 
 /**
- * Persistent storage. On Fly.io the volume is mounted at /data; everything
- * that must survive a deploy (database, uploads, backups) lives there.
- * Locally it is the gemini-backend folder.
+ * File storage (uploaded images and database backups). With S3_* variables
+ * (a Railway Storage Bucket in production) files go to the bucket; without
+ * them, to a local folder (development). The AWS SDK's own variable names
+ * are accepted as well.
  */
-const dataDir = fromRoot(env.DATA_DIR || (fs.existsSync('/data') ? '/data' : '.'));
-
-/** SQLite file behind DATABASE_URL ("file:./dev.db" is relative to prisma/). */
-const databaseFile = (() => {
-  const url = env.DATABASE_URL ?? '';
-  if (!url.startsWith('file:')) return null;
-  const target = url.slice('file:'.length).split('?')[0];
-  return path.isAbsolute(target) ? target : path.resolve(backendRoot, 'prisma', target);
-})();
+const s3 = {
+  bucket: env.S3_BUCKET || env.AWS_S3_BUCKET_NAME || env.BUCKET,
+  endpoint: env.S3_ENDPOINT || env.AWS_ENDPOINT_URL_S3 || env.AWS_ENDPOINT_URL || env.ENDPOINT,
+  region: env.S3_REGION || env.AWS_REGION || env.AWS_DEFAULT_REGION || env.REGION || 'auto',
+  accessKeyId: env.S3_ACCESS_KEY_ID || env.AWS_ACCESS_KEY_ID || env.ACCESS_KEY_ID,
+  secretAccessKey: env.S3_SECRET_ACCESS_KEY || env.AWS_SECRET_ACCESS_KEY || env.SECRET_ACCESS_KEY,
+  /** Only for buckets that need path-style URLs (Railway shows it in the Credentials tab) */
+  forcePathStyle: env.S3_FORCE_PATH_STYLE === 'true',
+};
 
 const siteUrl = (env.FRONTEND_URL || env.SITE_URL || (isProduction ? 'https://geminisoftware.mx' : 'http://localhost:4321')).replace(/\/+$/, '');
-// EMAIL_USER / EMAIL_PASS are the names CLOUD_DEPLOYMENT.md told to set on
-// Fly.io; the code always read SMTP_*. Both are accepted now.
+// EMAIL_USER / EMAIL_PASS were the names used by the old Fly.io setup; the
+// code always read SMTP_*. Both are accepted.
 const smtpUser = env.SMTP_USER || env.EMAIL_USER;
 const smtpPass = env.SMTP_PASS || env.EMAIL_PASS;
 const adminEmail = env.ADMIN_EMAIL || 'admin@geminisoftware.mx';
@@ -56,19 +56,19 @@ export const config = {
   nodeEnv,
   isProduction,
   port: int(env.PORT, 3001),
-  /** Shown by /api/health. CI passes the git commit at build time. */
-  version: env.APP_VERSION || env.FLY_IMAGE_REF || 'dev',
-  /** Set by docker-entrypoint.sh: ok | baselined | failed | skipped */
-  migrationsStatus: env.MIGRATIONS_STATUS || 'not-run',
+  /** Shown by /api/health: the deployed git commit on Railway */
+  version: (env.APP_VERSION || env.RAILWAY_GIT_COMMIT_SHA || 'dev').slice(0, 12),
   siteUrl,
   adminUrl: `${siteUrl}/admin`,
 
   paths: {
     backendRoot,
-    dataDir,
-    databaseFile,
-    uploadsDir: fromRoot(env.UPLOAD_DIR || path.join(dataDir, 'uploads')),
-    backupsDir: fromRoot(env.BACKUP_DIR || path.join(dataDir, 'backups')),
+    /** Local storage folder, used when no bucket is configured */
+    storageDir: fromRoot(env.STORAGE_DIR || env.UPLOAD_DIR || './uploads'),
+  },
+
+  storage: {
+    s3: s3.bucket && s3.endpoint && s3.accessKeyId && s3.secretAccessKey ? s3 : null,
   },
 
   cors: {
@@ -108,7 +108,6 @@ export const config = {
   },
 
   upload: {
-    dir: fromRoot(env.UPLOAD_DIR || path.join(dataDir, 'uploads')),
     maxFileSize: int(env.MAX_FILE_SIZE, 5 * 1024 * 1024),
     allowedTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/gif'],
   },
@@ -186,6 +185,11 @@ export function configWarnings(): string[] {
   }
   if (!config.ai.apiKey) {
     warnings.push('GEMINI_API_KEY is not set: the chat answers with canned replies only.');
+  }
+  if (config.isProduction && !config.storage.s3) {
+    warnings.push(
+      'No bucket configured (S3_BUCKET, S3_ENDPOINT, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY): images and backups go to the container disk, which is wiped on every deploy.',
+    );
   }
   if (!config.email.tlsRejectUnauthorized) {
     warnings.push('SMTP_TLS_REJECT_UNAUTHORIZED=false: the mail server certificate is not verified.');
