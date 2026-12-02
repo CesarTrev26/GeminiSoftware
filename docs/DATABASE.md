@@ -88,44 +88,55 @@ The migrations from the SQLite era are kept, unused, in `prisma/sqlite-migration
 
 ## Backups
 
-Two independent kinds:
+The project is on Railway's Hobby plan, where the API's own backups are the
+backups: Railway's database backups (Postgres → **Backups**) need the Pro plan.
 
-| | Railway Postgres backups | The API's backups |
-|---|---|---|
-| What | The whole database volume | Every table as JSON (`backups/gemini-<date>-<reason>.json.gz`) |
-| Where | Postgres → **Backups** | Bucket → **Files** → `backups/` (local: `gemini-backend/uploads/backups/`) |
-| When | Daily (kept 6 days), weekly (kept 27 days), once enabled | Before every deploy's migrations (`-pre-migrate`), every 24 h (`-scheduled`), admin **Crear respaldo** (`-manual`) |
-| Kept | By schedule | Newest `BACKUP_KEEP` (14) |
-| Restore | One click, replaces the database | `npm run db:restore`, adds missing rows |
-| Good for | "Go back to yesterday" | Copying data to another database, looking at data locally, undoing a deleted record |
+| | The API's backups |
+|---|---|
+| What | Every table as JSON (`backups/gemini-<date>-<reason>.json.gz`) |
+| Where | Bucket → **Files** → `backups/` (local: `gemini-backend/uploads/backups/`) |
+| When | Before every deploy's migrations (`-pre-migrate`), every 24 h (`-scheduled`), admin **Crear respaldo** (`-manual`) |
+| Kept | Newest `BACKUP_KEEP` (14) |
+| Restore | `npm run db:restore`: into an empty database for an exact copy, or into the live one to add back missing rows |
 
-Railway does not snapshot buckets. Now and then download a recent file from
-`backups/` and keep it somewhere private: it contains customer names, emails,
-phones and password hashes. Never commit one (the repository is public).
+Railway does not snapshot buckets, so these files live in one place. Now and
+then download a recent one and keep it somewhere private: it contains customer
+names, emails, phones and password hashes. Never commit one (the repository is
+public).
+
+On the Pro plan, also turn on Postgres → **Backups** → **Daily** and **Weekly**:
+one-click restores of the whole database to a past day.
 
 ## Restoring
 
-**Whole database to a past day:** Postgres → **Backups** → pick the date →
-**Restore**, review the staged change, **Deploy**. Then redeploy the API if
-the restored database is older than its latest migration.
-
-**Rows from an API backup:** download the file from the bucket (or use its
-name), then:
+Download the file from the bucket (or use its name), then:
 
 ```bash
 cd gemini-backend
 # into the local database (DATABASE_URL in .env)
 npm run db:restore -- C:\Users\me\Downloads\gemini-2026-12-02_09-00-00-scheduled.json.gz
-
-# into production, from Git Bash with the Railway CLI linked to the project
-# (npm i -g @railway/cli, railway login, railway link)
-railway run -s Postgres -- bash -c 'DATABASE_URL="$DATABASE_PUBLIC_URL" npm run db:restore -- <file>'
 ```
 
+Into production: the database has no public address until you give it one.
+
+1. Postgres → **Settings → Networking → TCP Proxy**, port `5432`. Its
+   `DATABASE_PUBLIC_URL` variable now resolves.
+2. From Git Bash, with the Railway CLI linked to the project
+   (`npm i -g @railway/cli`, `railway login`, `railway link`):
+   ```bash
+   railway run -s Postgres -- bash -c 'DATABASE_URL="$DATABASE_PUBLIC_URL" npm run db:restore -- <file>'
+   ```
+3. Remove the TCP proxy.
+
 `db:restore` inserts rows whose id is missing and skips the rest, then prints
-a table with the counts before and after. It never deletes or overwrites. To
-get an exact copy, restore into an empty database (`prisma migrate deploy`
-first).
+a table with the counts before and after. It never deletes or overwrites.
+
+**Whole database back to a backup's state:** restore into an empty database.
+In the project, **Create → Database → PostgreSQL** (a second service), then run
+the steps above against it with `npx prisma migrate deploy` before
+`npm run db:restore`. Point the API's `DATABASE_URL` at it
+(`${{<new service name>.DATABASE_URL}}`) and delete the old database service
+once the site looks right.
 
 ## Looking at production data
 
@@ -154,5 +165,5 @@ Running it again later only adds the rows created since.
 
 `contacts`, `quote_requests` and `chat_conversations` hold names, emails,
 phones and free text from visitors. Deleting a record in the admin panel removes
-it from the database; copies remain in backups until they rotate out (14 API
-backups; Railway backups up to 27 days).
+it from the database; copies remain in backups until they rotate out (the
+newest 14 API backups are kept).

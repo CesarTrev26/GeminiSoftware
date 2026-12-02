@@ -110,7 +110,7 @@ catalog cache and (optionally) schedule a site rebuild.
 |---|---|
 | Railway (Postgres + Bucket) instead of Fly.io (SQLite on a volume) | Dashboard for logs, tables and files; managed database backups; deploys from GitHub without a CLI; migrations before traffic with automatic stop on failure. Moved December 2026. |
 | Files behind a small `Storage` interface (`services/storage.ts`) | Same code for the bucket (production) and a folder (development, tests). The bucket is private: the API streams images with a one-year cache, so their URLs (`/uploads/projects/...`) never changed. |
-| Backups as JSON (`services/dataset.ts`) | Portable between databases (it moved the SQLite data to Postgres), readable, restorable into any copy of the schema, checked in CI on every push. Railway's volume backups cover full-database restores. |
+| Backups as JSON (`services/dataset.ts`) | Portable between databases (it moved the SQLite data to Postgres), readable, restorable into any copy of the schema, checked in CI on every push. On the Hobby plan they are the only backups (Railway's database backups need Pro). |
 | One `PrismaClient` (`src/lib/prisma.ts`) | Each client opens its own connection pool. |
 | Prisma CLI in `dependencies` | The pre-deploy step runs `prisma migrate deploy` from the image; with the CLI pruned, `npx` would download the latest major version, which is not compatible. |
 | React only for chat and search, loaded on intent | Keeps the initial JS small (~10 KB gzipped). The three.js hero loads after the page. |

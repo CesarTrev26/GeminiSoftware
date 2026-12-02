@@ -28,12 +28,14 @@ shows the logs, the database tables (Postgres → **Data**) and the stored files
 
 ## What lives where in Railway
 
-One project with three services:
+One project, `gemini-software`, in the personal **Gemini Software** workspace
+(Hobby plan). Keep it out of any employer's workspace: that workspace's owner
+pays for it and can see it. It has three services:
 
 | Service | What it is | Look at it |
 |---|---|---|
 | `gemini-backend` | The API, built from `gemini-backend/Dockerfile` | **Deployments** (build and runtime logs), **Metrics**, **Variables** |
-| `Postgres` | The database | **Data** (browse and edit tables), **Backups**, **Metrics** |
+| `Postgres` | The database | **Data** (browse and edit tables), **Metrics** |
 | Bucket | Uploaded images (`projects/`) and the API's backups (`backups/`) | **Files** (browse, upload, download) |
 
 ## One-time setup
@@ -42,10 +44,14 @@ Order: database and bucket first, then the API, then data, then the domain.
 
 ### 1. Project, database and bucket
 
-1. [railway.com](https://railway.com) → **New Project → Deploy PostgreSQL**.
+1. [railway.com](https://railway.com) → pick the personal workspace (top left)
+   → **New Project → Deploy PostgreSQL**.
 2. In the project: **Create → Bucket**. Any name; these docs call it `Bucket`.
-3. Postgres → **Backups** → enable **Daily** (kept 6 days) and **Weekly** (kept
-   27 days).
+   A project with a bucket cannot be moved to another workspace later, so check
+   the workspace first.
+3. On the Pro plan only: Postgres → **Backups** → enable **Daily** and
+   **Weekly**. On Hobby the API's own backups are the only ones (see
+   [DATABASE.md](DATABASE.md#backups)).
 
 ### 2. The API service
 
