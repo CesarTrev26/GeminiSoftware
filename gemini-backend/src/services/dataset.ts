@@ -61,22 +61,59 @@ export interface ImportResult {
   table: TableName;
   inFile: number;
   inserted: number;
+  /** users only: file rows matched to an existing account with the same email */
+  matched?: number;
+}
+
+/** Columns that point at users.id */
+const USER_REFERENCES: Partial<Record<TableName, string>> = {
+  projects: 'authorId',
+  contacts: 'assignedToId',
+  quote_requests: 'assignedToId',
+};
+
+/**
+ * File user id → id of an existing account with the same email (ignoring
+ * capitals) but another id, e.g. the admin the API created on its first start.
+ */
+async function matchExistingUsers(rows: Array<Record<string, unknown>>): Promise<Map<string, string>> {
+  const matches = new Map<string, string>();
+  if (rows.length === 0) return matches;
+  const existing = await prisma.user.findMany({ select: { id: true, email: true } });
+  const byEmail = new Map(existing.map((user) => [user.email.toLowerCase(), user.id]));
+  for (const row of rows) {
+    const id = byEmail.get(String(row.email ?? '').toLowerCase());
+    if (id && id !== row.id) matches.set(String(row.id), id);
+  }
+  return matches;
 }
 
 /**
  * Inserts the rows of a dataset. Rows whose id already exists are skipped, so
  * running it twice (or after new data arrived) only adds what is missing.
+ * A user whose email already exists keeps the existing account; the file's
+ * projects, contacts and quotes are pointed at it.
  */
 export async function importDataset(dataset: Dataset): Promise<ImportResult[]> {
+  const userMatches = await matchExistingUsers(dataset.tables.users ?? []);
   const results: ImportResult[] = [];
   for (const { model, table } of DATASET_MODELS) {
-    const rows = dataset.tables[table] ?? [];
+    let rows = dataset.tables[table] ?? [];
+    const inFile = rows.length;
+    if (table === 'users') rows = rows.filter((row) => !userMatches.has(String(row.id)));
+    const reference = USER_REFERENCES[table];
+    if (reference && userMatches.size > 0) {
+      rows = rows.map((row) => {
+        const target = userMatches.get(String(row[reference]));
+        return target ? { ...row, [reference]: target } : row;
+      });
+    }
     let inserted = 0;
     for (let i = 0; i < rows.length; i += 500) {
       const { count } = await delegate(model).createMany({ data: rows.slice(i, i + 500), skipDuplicates: true });
       inserted += count;
     }
-    results.push({ table, inFile: rows.length, inserted });
+    results.push({ table, inFile, inserted, ...(table === 'users' && userMatches.size > 0 && { matched: userMatches.size }) });
   }
   return results;
 }

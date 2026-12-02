@@ -188,13 +188,20 @@ export const updatePassword = async (req: AuthRequest, res: Response) => {
 // ============================================
 // SEED ADMIN USER (called on startup)
 // ============================================
+// Creates ADMIN_EMAIL's account when it does not exist (first start, or to
+// regain access with a new address). Never with the public default password
+// in production.
 export const seedAdminUser = async () => {
   try {
-    const existingAdmin = await prisma.user.findUnique({
-      where: { email: config.admin.email },
+    const existingAdmin = await prisma.user.findFirst({
+      where: { email: { equals: config.admin.email, mode: 'insensitive' } },
     });
-    
+
     if (!existingAdmin) {
+      if (config.isProduction && config.admin.isDefaultPassword) {
+        console.warn(`⚠️  No account for ADMIN_EMAIL (${config.admin.email}) and ADMIN_PASSWORD is not set: none was created.`);
+        return;
+      }
       const hashedPassword = await bcrypt.hash(config.admin.password, 10);
       
       await prisma.user.create({

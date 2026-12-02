@@ -40,6 +40,10 @@ async function main() {
   console.table(
     results.map((r) => ({ table: r.table, 'in file': r.inFile, before: before[r.table], inserted: r.inserted, after: after[r.table] })),
   );
+  const users = results.find((r) => r.table === 'users');
+  if (users?.matched) {
+    console.log(`[restore] ${users.matched} user(s) already existed with the same email: kept the existing account(s)`);
+  }
 
   // Fewer rows than the file means some were skipped for clashing with
   // existing ones (same slug or email under another id)

@@ -86,6 +86,12 @@ Order: database and bucket first, then the API, then data, then the domain.
    are references: Railway fills them in and keeps them up to date. Optional
    variables (`VERCEL_DEPLOY_HOOK_URL`, `LEAD_ALERT_LEVEL`…) are in
    [CONFIGURATION.md](CONFIGURATION.md).
+
+   `ADMIN_EMAIL` is the address you log in to the admin with. The API creates
+   that account on start only if it does not exist (and, in production, only
+   when `ADMIN_PASSWORD` is set). A restore never duplicates it: rows from a
+   backup that belong to a user with the same email are attached to the
+   existing account.
 4. Deploy. In the deploy logs, the pre-deploy step prints
    `All migrations have been successfully applied`, then the API prints
    `storage: Railway bucket`. Open `https://<generated domain>/api/health`:
