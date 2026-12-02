@@ -1,12 +1,12 @@
 # Database
 
-PostgreSQL 17 through Prisma 5.22. Schema: [`gemini-backend/prisma/schema.prisma`](../gemini-backend/prisma/schema.prisma).
+PostgreSQL through Prisma 5.22: version 18 on Railway and in CI, 17 locally (the schema uses nothing that differs between them). Schema: [`gemini-backend/prisma/schema.prisma`](../gemini-backend/prisma/schema.prisma).
 
 | Environment | Where | `DATABASE_URL` |
 |---|---|---|
 | Production | Railway Postgres service | `${{Postgres.DATABASE_URL}}` (reference variable) |
 | Local | `npm run db:dev` (port 5434, data in `%LOCALAPPDATA%\gemini-software\pgdata`) | `postgresql://postgres:postgres@localhost:5434/gemini` |
-| CI | `postgres:17` service container | set in `.github/workflows/ci.yml` |
+| CI | `postgres:18` service container | set in `.github/workflows/ci.yml` |
 
 ## Local database
 
