@@ -6,7 +6,7 @@ import {
   updateService,
   deleteService,
 } from '../controllers/serviceController';
-import { authenticate } from '../middleware/auth';
+import { authenticate, authorize } from '../middleware/auth';
 
 const router = Router();
 
@@ -15,8 +15,8 @@ router.get('/', getAllServices);
 router.get('/:slug', getServiceBySlug);
 
 // Protected routes (admin only)
-router.post('/', authenticate, createService);
-router.put('/:id', authenticate, updateService);
-router.delete('/:id', authenticate, deleteService);
+router.post('/', authenticate, authorize('ADMIN', 'EDITOR'), createService);
+router.put('/:id', authenticate, authorize('ADMIN', 'EDITOR'), updateService);
+router.delete('/:id', authenticate, authorize('ADMIN'), deleteService);
 
 export default router;

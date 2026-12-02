@@ -1,175 +1,240 @@
 ---
 const stats = [
-  { number: '15+', label: 'Proyectos Completados' },
-  { number: '5+', label: 'Años de Experiencia' },
-  { number: '100%', label: 'Clientes Satisfechos' },
-  { number: '24/7', label: 'Soporte Disponible' },
+  { count: 15, suffix: '+', label: 'Proyectos Completados' },
+  { count: 5, suffix: '+', label: 'Años de Experiencia' },
+  { count: 100, suffix: '%', label: 'Clientes Satisfechos' },
+  { text: '24/7', label: 'Soporte Disponible' },
 ];
 
 const values = [
   {
-    icon: `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />`,
+    icon: 'M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z',
     title: 'Resultados Garantizados',
     description: 'Proyectos diseñados para cumplir objetivos medibles. Te entregamos métricas claras y ROI demostrable.',
   },
   {
-    icon: `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z" />`,
+    icon: 'M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z',
     title: 'Calidad Profesional',
     description: 'Código limpio, diseño pulido y atención al detalle. Cada proyecto pasa por pruebas rigurosas antes de lanzar.',
   },
   {
-    icon: `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />`,
+    icon: 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z',
     title: 'Compromiso Total',
     description: 'Acompañamiento en cada fase del proyecto, comunicación constante y soporte post-lanzamiento.',
   },
 ];
 ---
 
-<section id="nosotros" class="py-12 sm:py-16 lg:py-20 bg-dark-blue-500 relative overflow-hidden">
-  <!-- Background Elements -->
-  <div class="absolute inset-0">
-    <div class="absolute top-0 left-1/4 w-[500px] h-[500px] bg-cyan-500/5 rounded-full blur-[100px]"></div>
-    <div class="absolute bottom-0 right-1/4 w-[400px] h-[400px] bg-blue-500/5 rounded-full blur-[80px]"></div>
-    <div class="absolute inset-0 bg-[linear-gradient(rgba(0,211,255,0.02)_1px,transparent_1px),linear-gradient(90deg,rgba(0,211,255,0.02)_1px,transparent_1px)] bg-[size:60px_60px]"></div>
-  </div>
+<section id="nosotros" class="section section--dark section--screen">
+  <div class="bg-dots" aria-hidden="true"></div>
 
-  <div class="container mx-auto px-4 sm:px-6 lg:px-12 relative z-10">
-    <div class="grid lg:grid-cols-2 gap-8 sm:gap-12 lg:gap-16 xl:gap-20 items-center">
-      <!-- Left Content -->
+  <div class="container-x relative">
+    <div class="grid items-center gap-12 lg:grid-cols-2 lg:gap-16 xl:gap-24">
       <div>
-        <div class="inline-flex items-center gap-2 px-3 py-1.5 sm:px-4 sm:py-2 rounded-full bg-white/5 border border-white/10 mb-4 sm:mb-6">
-          <span class="w-1.5 h-1.5 sm:w-2 sm:h-2 bg-cyan-400 rounded-full"></span>
-          <span class="text-white/60 text-xs sm:text-sm font-medium">¿Quiénes Somos?</span>
-        </div>
-        
-        <h2 class="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-montserrat-alt font-light text-white mb-4 sm:mb-6 leading-tight reveal">
-          Somos <span class="text-cyan-400">GEMINI</span>,<br />
-          tu aliado digital
+        <span class="eyebrow" data-reveal="up">¿Quiénes Somos?</span>
+        <h2 class="h-section mt-5" data-reveal="up" style="--i:1">
+          Somos <span class="text-gradient">GEMINI</span>,<br />tu aliado digital
         </h2>
-        
-        <p class="text-base sm:text-lg text-white/60 leading-relaxed mb-4 sm:mb-8 reveal">
-          En <strong class="text-white font-medium">Gemini Software</strong> transformamos tus ideas en soluciones digitales que generan resultados reales. Somos un equipo de desarrolladores, diseñadores y estrategistas comprometidos con el éxito de tu proyecto, desde la primera reunión hasta después del lanzamiento.
+        <p class="lead mt-6" data-reveal="up" style="--i:2">
+          En <strong class="font-medium text-white">Gemini Software</strong> transformamos tus ideas en soluciones digitales que generan resultados reales. Somos un equipo de desarrolladores, diseñadores y estrategistas comprometidos con el éxito de tu proyecto, desde la primera reunión hasta después del lanzamiento.
         </p>
-        
-        <p class="text-sm sm:text-base text-white/50 leading-relaxed mb-6 sm:mb-10 reveal">
+        <p class="mt-4 text-[0.95rem] leading-relaxed text-white/55" data-reveal="up" style="--i:3">
           Trabajamos contigo para entender tus objetivos de negocio y crear soluciones que los cumplan. Cada proyecto incluye métricas claras, pruebas exhaustivas y soporte continuo. Nuestro compromiso es simple: tu proyecto debe funcionar perfectamente y cumplir con lo prometido.
         </p>
 
-        <!-- Values -->
-        <div class="grid gap-4 sm:gap-6 reveal">
-          {values.map((value) => (
-            <div class="flex items-start gap-4 group">
-              <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-cyan-500/20 to-blue-500/20 flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform duration-300">
-                <svg class="w-6 h-6 text-cyan-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" set:html={value.icon} />
-              </div>
-              <div>
-                <h3 class="text-white font-medium mb-1">{value.title}</h3>
-                <p class="text-white/50 text-sm">{value.description}</p>
-              </div>
-            </div>
-          ))}
-        </div>
       </div>
 
-      <!-- Right Content - Stats & Visual -->
-      <div class="relative">
-        <!-- Stats Grid -->
-        <div class="grid grid-cols-2 gap-4 sm:gap-4 lg:gap-6 mb-6 sm:mb-8">
-          {stats.map((stat, index) => (
-            <div 
-              class="stat-card group p-5 sm:p-6 lg:p-8 rounded-xl sm:rounded-2xl bg-white/5 border border-white/10 backdrop-blur-sm hover:bg-white/10 hover:border-cyan-500/30 transition-all duration-500 hover:-translate-y-1"
-              style={`animation-delay: ${index * 100}ms`}
-            >
-              <div class="text-2xl sm:text-3xl lg:text-4xl font-montserrat-alt font-light text-cyan-400 mb-1 sm:mb-2 stat-number">
-                {stat.number}
-              </div>
-              <div class="text-white/50 text-xs sm:text-sm lg:text-base">
-                {stat.label}
-              </div>
-            </div>
-          ))}
+      <div>
+        <!-- Laptop that tilts upright as the section scrolls into view -->
+        <div class="scene" data-progress data-parallax-root aria-hidden="true">
+          <div class="scene__glow"></div>
+          <div class="scene__laptop">
+            <img
+              src="/img/Laptop-full-md.webp"
+              srcset="/img/Laptop-full-sm.webp 400w, /img/Laptop-full-md.webp 800w, /img/Laptop-full-lg.webp 1200w"
+              sizes="(min-width: 1024px) 560px, 90vw"
+              alt=""
+              width="800"
+              height="464"
+              loading="lazy"
+              decoding="async"
+            />
+          </div>
+          <div class="scene__chip scene__chip--a">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" /></svg>
+          </div>
+          <div class="scene__chip scene__chip--b">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+            <span>Deploy</span>
+          </div>
         </div>
 
-        <!-- Team Visual Placeholder -->
-        <div class="relative rounded-3xl overflow-hidden aspect-video bg-gradient-to-br from-blue-500/20 to-cyan-500/20 border border-white/10">
-          <div class="absolute inset-0 flex items-center justify-center">
-            <div class="text-center">
-              <div class="w-20 h-20 mx-auto mb-4 rounded-full bg-gradient-to-br from-cyan-500 to-blue-500 flex items-center justify-center">
-                <svg class="w-10 h-10 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-                </svg>
-              </div>
-              <p class="text-white/60 text-sm">Nuestro Equipo</p>
+        <dl class="stats">
+          {stats.map((stat, index) => (
+            <div class="stat" data-tilt data-tilt-max="10" data-reveal="scale" style={`--i:${index}`}>
+              <dt>
+                {stat.text ? stat.text : <span data-count={stat.count} data-suffix={stat.suffix}>{stat.count}{stat.suffix}</span>}
+              </dt>
+              <dd>{stat.label}</dd>
             </div>
-          </div>
-          
-          <!-- Decorative elements -->
-          <div class="absolute top-4 left-4 w-20 h-20 border border-cyan-500/20 rounded-full"></div>
-          <div class="absolute bottom-4 right-4 w-16 h-16 border border-blue-500/20 rounded-full"></div>
-        </div>
+          ))}
+        </dl>
       </div>
     </div>
+
+    <ul class="values">
+          {values.map((value, index) => (
+            <li class="value" data-reveal="up" style={`--i:${index}`}>
+              <span class="value__icon">
+                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d={value.icon} /></svg>
+              </span>
+              <div>
+                <h3 class="font-montserrat text-base font-semibold tracking-normal text-white">{value.title}</h3>
+                <p class="mt-1 text-sm leading-relaxed text-white/60">{value.description}</p>
+              </div>
+            </li>
+          ))}
+    </ul>
   </div>
 </section>
 
-<script>
-  import { gsap } from 'gsap';
-  import { ScrollTrigger } from 'gsap/ScrollTrigger';
-  
-  gsap.registerPlugin(ScrollTrigger);
-  
-  // Animate stats on scroll
-  gsap.utils.toArray('.stat-card').forEach((card: any, index: number) => {
-    gsap.from(card, {
-      opacity: 0,
-      y: 40,
-      scale: 0.9,
-      duration: 0.6,
-      delay: index * 0.1,
-      ease: 'back.out(1.7)',
-      scrollTrigger: {
-        trigger: card,
-        start: 'top 85%',
-        toggleActions: 'play none none reverse',
-      },
-    });
-  });
+<style>
+  .values {
+    display: grid;
+    gap: 1rem;
+    margin-top: clamp(2rem, 5dvh, 3.5rem);
+  }
+  @media (min-width: 900px) {
+    .values { grid-template-columns: repeat(3, 1fr); }
+  }
+  .value {
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+    padding: 1rem 1.1rem;
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    transition: background-color 0.3s, border-color 0.3s, transform 0.4s var(--ease-out);
+  }
+  .value:hover {
+    background: rgba(255, 255, 255, 0.07);
+    border-color: rgba(0, 211, 255, 0.35);
+    transform: translateY(-4px);
+  }
+  .value__icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 14px;
+    color: var(--cyan);
+    background: linear-gradient(145deg, rgba(0, 211, 255, 0.22), rgba(10, 92, 255, 0.18));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  }
+  .value__icon svg { width: 1.4rem; height: 1.4rem; }
 
-  // Animate stat numbers
-  gsap.utils.toArray('.stat-number').forEach((num: any) => {
-    const text = num.textContent || '';
-    const hasPlus = text.includes('+');
-    const hasPercent = text.includes('%');
-    const hasSlash = text.includes('/');
-    
-    if (hasSlash) return; // Skip 24/7 type stats
-    
-    const numericValue = parseInt(text.replace(/[^0-9]/g, ''));
-    
-    if (isNaN(numericValue)) return; // Skip if not a number
-    
-    gsap.fromTo(num, 
-      {
-        textContent: 0,
-      },
-      {
-        textContent: numericValue,
-        duration: 2,
-        ease: 'power2.out',
-        snap: { textContent: 1 },
-        scrollTrigger: {
-          trigger: num,
-          start: 'top 85%',
-          toggleActions: 'play none none reverse',
-        },
-        onUpdate: function() {
-          const current = Math.round(Number(this.targets()[0].textContent));
-          let suffix = '';
-          if (hasPlus) suffix = '+';
-          if (hasPercent) suffix = '%';
-          this.targets()[0].textContent = current + suffix;
-        },
-      }
-    );
-  });
-</script>
+  /* --p runs 0..1 as the scene crosses the viewport; --t eases it into 0..1 early */
+  .scene {
+    --t: clamp(0, calc(var(--p, 0.5) * 2.6 - 0.25), 1);
+    position: relative;
+    margin: 0 auto clamp(1.5rem, 4dvh, 2.5rem);
+    max-width: min(35rem, 46dvh * 1.72);
+    perspective: 1300px;
+  }
+  .scene__glow {
+    position: absolute;
+    inset: 12% 6% -6%;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(0, 170, 255, 0.5), transparent);
+    filter: blur(34px);
+    opacity: calc(0.35 + var(--t) * 0.65);
+  }
+  .scene__laptop {
+    position: relative;
+    transform-origin: 50% 85%;
+    transform:
+      rotateX(calc((1 - var(--t)) * 46deg + var(--py, 0) * -4deg))
+      rotateY(calc(-16deg + var(--t) * 10deg + var(--px, 0) * 6deg))
+      scale(calc(0.88 + var(--t) * 0.12));
+    transition: transform 0.25s linear;
+    will-change: transform;
+  }
+  .scene__laptop img {
+    display: block;
+    width: 100%;
+    height: auto;
+    filter: drop-shadow(0 34px 34px rgba(0, 0, 0, 0.55));
+  }
+  .scene__chip {
+    position: absolute;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.7rem;
+    border-radius: 16px;
+    color: #fff;
+    font-size: 0.78rem;
+    font-weight: 600;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 20px 30px -12px rgba(0, 0, 0, 0.7);
+    transition: transform 0.4s var(--ease-out);
+    animation: chip-bob 6s ease-in-out infinite;
+  }
+  .scene__chip svg { width: 1.35rem; height: 1.35rem; }
+  .scene__chip--a {
+    top: 2%;
+    right: 2%;
+    background: linear-gradient(145deg, var(--cyan), var(--electric));
+    transform: translate3d(calc(var(--px, 0) * -22px), calc(var(--py, 0) * -16px), 80px) rotate(8deg);
+  }
+  .scene__chip--b {
+    left: 1%;
+    bottom: 14%;
+    padding: 0.6rem 0.95rem;
+    border-radius: 999px;
+    background: rgba(6, 34, 84, 0.85);
+    backdrop-filter: blur(10px);
+    transform: translate3d(calc(var(--px, 0) * -34px), calc(var(--py, 0) * -22px), 120px);
+    animation-delay: -3s;
+  }
+  .scene__chip--b svg { width: 1rem; height: 1rem; padding: 0.12rem; border-radius: 50%; background: #34d399; color: #022; }
+  @keyframes chip-bob { 50% { translate: 0 -10px; } }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1rem;
+  }
+  .stat {
+    padding: 1.4rem 1.25rem;
+    border-radius: 22px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.025));
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  }
+  .stat:hover { border-color: rgba(0, 211, 255, 0.45); }
+  .stat dt {
+    font-family: 'MontserratAlt1', sans-serif;
+    font-size: clamp(1.9rem, 3.4vw, 2.6rem);
+    font-weight: 300;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    background: linear-gradient(120deg, #fff 20%, var(--cyan));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .stat dd { margin-top: 0.55rem; font-size: 0.82rem; color: rgba(255, 255, 255, 0.6); }
+  @media (min-width: 640px) {
+    .stats { grid-template-columns: repeat(4, 1fr); }
+  }
+  @media (min-width: 1024px) {
+    .stats { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (min-width: 1280px) {
+    .stats { grid-template-columns: repeat(4, 1fr); }
+    .stat { padding: 1.25rem 1rem; }
+  }
+</style>

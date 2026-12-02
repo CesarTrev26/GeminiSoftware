@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 
@@ -828,12 +829,17 @@ const services = [
 async function seed() {
   console.log('🌱 Seeding database...\n');
 
-  // Create admin user
-  const adminEmail = 'admin@geminisoftware.mx';
+  // Create admin user. The password comes from ADMIN_PASSWORD: this repository
+  // is public, so a password written here would be known to everyone.
+  const adminEmail = process.env.ADMIN_EMAIL || 'admin@geminisoftware.mx';
   const existingAdmin = await prisma.user.findUnique({ where: { email: adminEmail } });
-  
+
   if (!existingAdmin) {
-    const hashedPassword = await bcrypt.hash('GeminiAdmin2024!', 10);
+    const adminPassword = process.env.ADMIN_PASSWORD;
+    if (!adminPassword || adminPassword.length < 12) {
+      throw new Error('Set ADMIN_PASSWORD (12+ characters) to create the first admin user.');
+    }
+    const hashedPassword = await bcrypt.hash(adminPassword, 10);
     await prisma.user.create({
       data: {
         email: adminEmail,

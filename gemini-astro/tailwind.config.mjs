@@ -4,7 +4,6 @@ import typography from '@tailwindcss/typography';
 export default {
   content: [
     './src/**/*.{astro,html,js,jsx,md,mdx,svelte,ts,tsx,vue}',
-    './public/admin/**/*.{html,js}',
   ],
   darkMode: 'class',
   safelist: [
@@ -59,6 +58,15 @@ export default {
           800: 'rgb(0 10 24)',
           900: 'rgb(0 5 12)',
         },
+        ink: {
+          950: 'rgb(1 9 24)',
+          900: 'rgb(1 16 43)',
+          800: 'rgb(1 24 61)',
+          700: 'rgb(10 42 99)',
+        },
+        electric: 'rgb(10 92 255)',
+        ice: 'rgb(166 236 255)',
+        paper: 'rgb(238 242 248)',
         gray: {
           DEFAULT: 'rgb(229 230 231)',
           50: 'rgb(250 250 250)',

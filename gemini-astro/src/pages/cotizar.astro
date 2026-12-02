@@ -1,13 +1,20 @@
----export const prerender = true;
-import BaseLayout from '../layouts/BaseLayout.astro';
-import Navbar from '../components/Navbar.astro';
-import Footer from '../components/Footer.astro';
+---
+export const prerender = true;
+
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Navbar from '@/components/Navbar.astro';
+import Footer from '@/components/Footer.astro';
+
+// Example launch date shown as a placeholder: three months after the build
+const example = new Date();
+example.setMonth(example.getMonth() + 3);
+const launchExample = example.toLocaleDateString('es-MX', { month: 'long', year: 'numeric' }).replace(/ de /, ' ');
 ---
 
-<BaseLayout title="Cotiza tu Proyecto Web | Gemini Software" description="Completa nuestro cuestionario y recibe una cotización personalizada para tu proyecto web">
+<BaseLayout title="Cotiza tu Proyecto Web | Gemini Software" description="Completa nuestro cuestionario y recibe una cotización personalizada para tu proyecto web" canonicalURL="https://geminisoftware.mx/cotizar">
   <Navbar variant="transparent" />
   
-  <main class="min-h-screen hero-gradient relative overflow-hidden">
+  <main id="contenido" class="min-h-dvh hero-gradient relative overflow-hidden">
     <!-- Animated Background Elements -->
     <div class="absolute inset-0 overflow-hidden pointer-events-none">
       <!-- Gradient Orbs -->
@@ -511,7 +518,7 @@ import Footer from '../components/Footer.astro';
 
             <div class="form-field">
               <label for="launchDate">¿Cuándo te gustaría lanzar tu sitio? (fecha aproximada)</label>
-              <input type="text" id="launchDate" name="launchDate" class="form-input" placeholder="Ej: Marzo 2026">
+              <input type="text" id="launchDate" name="launchDate" class="form-input" placeholder={`Ej: ${launchExample.charAt(0).toUpperCase()}${launchExample.slice(1)}`}>
             </div>
           </section>
 
@@ -653,7 +660,7 @@ import Footer from '../components/Footer.astro';
   }
 
   .form-input {
-    @apply w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl 
+    @apply w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl outline-none 
            text-white placeholder:text-white/30
            focus:ring-2 focus:ring-cyan-500/50 focus:border-cyan-500/50 focus:bg-white/10
            transition-all duration-300 backdrop-blur-sm;
@@ -669,8 +676,10 @@ import Footer from '../components/Footer.astro';
     @apply space-y-3;
   }
 
-  .radio-option,
-  .checkbox-option {
+  /* `.form-field label` is display:block and more specific than a single class,
+     so the option labels need the longer selector to stay flex rows. */
+  .form-field label.radio-option,
+  .form-field label.checkbox-option {
     @apply flex items-center gap-3 p-4 rounded-xl border border-white/10 bg-white/5
            hover:border-cyan-500/50 hover:bg-white/10 transition-all duration-300 cursor-pointer
            backdrop-blur-sm;
@@ -686,6 +695,12 @@ import Footer from '../components/Footer.astro';
     @apply w-5 h-5 text-cyan-500 bg-white/10 border-white/30 
            focus:ring-cyan-500 focus:ring-offset-0 cursor-pointer
            transition-all duration-300;
+  }
+
+  .radio-option input,
+  .checkbox-option input {
+    accent-color: #00d3ff;
+    flex: none;
   }
 
   .radio-option span,
@@ -769,23 +784,7 @@ import Footer from '../components/Footer.astro';
 </style>
 
 <script>
-  // Auto-detect API URL based on environment
-  const API_URL = (() => {
-    const hostname = window.location.hostname;
-    
-    // Production
-    if (hostname === 'geminisoftware.mx' || hostname === 'www.geminisoftware.mx') {
-      return 'https://gemini-backend.fly.dev/api';
-    }
-    
-    // Vercel preview deployments
-    if (hostname.includes('vercel.app')) {
-      return 'https://gemini-backend.fly.dev/api';
-    }
-    
-    // Local development
-    return 'http://localhost:3001/api';
-  })();
+  import { API_URL } from '@/lib/config';
 
   const form = document.getElementById('quoteForm') as HTMLFormElement;
   const submitBtn = document.getElementById('submitBtn') as HTMLButtonElement;
@@ -865,11 +864,11 @@ import Footer from '../components/Footer.astro';
       customPages: formData.get('customPages'),
       features,
       customFeatures: formData.get('customFeatures'),
-      hasStore: formData.get('hasStore') === 'si',
+      hasStore: formData.get('hasStore'),
       productCount: formData.get('productCount'),
       storeFeatures,
       contentProvider: formData.get('contentProvider'),
-      needsTraining: formData.get('needsTraining') === 'si',
+      needsTraining: formData.get('needsTraining'),
       supportPeriod: formData.get('supportPeriod'),
       launchDate: formData.get('launchDate'),
       additionalInfo: formData.get('additionalInfo'),
@@ -884,6 +883,7 @@ import Footer from '../components/Footer.astro';
           'Content-Type': 'application/json',
         },
         body: JSON.stringify(data),
+        signal: AbortSignal.timeout(30000),
       });
 
       if (!response.ok) {

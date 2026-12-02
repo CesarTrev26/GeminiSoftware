@@ -62,3 +62,19 @@ export const authorize = (...roles: string[]) => {
     next();
   };
 };
+
+/**
+ * True when the request carries a token that verifies. For public endpoints
+ * that return extra data (drafts) to the admin panel without rejecting
+ * anonymous visitors.
+ */
+export const hasValidToken = (req: Request): boolean => {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith('Bearer ')) return false;
+  try {
+    jwt.verify(authHeader.split(' ')[1], config.jwt.secret);
+    return true;
+  } catch {
+    return false;
+  }
+};

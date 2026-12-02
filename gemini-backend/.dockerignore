@@ -1,12 +1,21 @@
 node_modules
 npm-debug.log
-.env
-.env.*
 dist
-uploads/*
-!uploads/.gitkeep
 .git
 .gitignore
-*.md
 .vscode
 .idea
+
+# Secrets and local data must never end up in the image
+.env
+.env.*
+secrets.txt
+prisma/*.db
+prisma/*.db-journal
+prisma/*.db-wal
+prisma/*.db-shm
+backups
+uploads
+projects-images.zip
+
+*.md

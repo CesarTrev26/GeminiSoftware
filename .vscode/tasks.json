@@ -3,16 +3,20 @@
   "tasks": [
     {
       "label": "Start Gemini Backend",
+      "detail": "API on http://localhost:3001 (restarts on file changes)",
       "type": "shell",
-      "command": "cd 'c:\\Users\\CESAR TREVIÑO\\OneDrive - GRUPO NEST, S.C\\Documentos\\GeminiSoftware\\gemini-backend'; node dist/server.js",
+      "command": "npm run dev",
+      "options": { "cwd": "${workspaceFolder}/gemini-backend" },
       "isBackground": true,
       "problemMatcher": [],
       "group": "build"
     },
     {
       "label": "Start Gemini Frontend",
+      "detail": "Site on http://localhost:4321",
       "type": "shell",
-      "command": "cd 'c:\\Users\\CESAR TREVIÑO\\OneDrive - GRUPO NEST, S.C\\Documentos\\GeminiSoftware\\gemini-astro'; npm run dev",
+      "command": "npm run dev",
+      "options": { "cwd": "${workspaceFolder}/gemini-astro" },
       "isBackground": true,
       "problemMatcher": [],
       "group": "build"
@@ -29,26 +33,53 @@
     {
       "label": "Build Backend",
       "type": "shell",
-      "command": "cd 'c:\\Users\\CESAR TREVIÑO\\OneDrive - GRUPO NEST, S.C\\Documentos\\GeminiSoftware\\gemini-backend'; npx tsc",
+      "command": "npm run build",
+      "options": { "cwd": "${workspaceFolder}/gemini-backend" },
       "problemMatcher": ["$tsc"]
     },
     {
       "label": "Build Frontend",
       "type": "shell",
-      "command": "cd 'c:\\Users\\CESAR TREVIÑO\\OneDrive - GRUPO NEST, S.C\\Documentos\\GeminiSoftware\\gemini-astro'; npm run build",
+      "command": "npm run build",
+      "options": { "cwd": "${workspaceFolder}/gemini-astro" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Test Backend",
+      "type": "shell",
+      "command": "npm test",
+      "options": { "cwd": "${workspaceFolder}/gemini-backend" },
       "problemMatcher": []
     },
     {
       "label": "Prisma Generate",
+      "detail": "Stop the backend first on Windows (it locks the engine file)",
       "type": "shell",
-      "command": "cd 'c:\\Users\\CESAR TREVIÑO\\OneDrive - GRUPO NEST, S.C\\Documentos\\GeminiSoftware\\gemini-backend'; npx prisma generate",
+      "command": "npx prisma generate",
+      "options": { "cwd": "${workspaceFolder}/gemini-backend" },
       "problemMatcher": []
     },
     {
-      "label": "Prisma DB Push",
+      "label": "Prisma Migrate (dev)",
+      "detail": "Creates and applies a migration after editing schema.prisma",
       "type": "shell",
-      "command": "cd 'c:\\Users\\CESAR TREVIÑO\\OneDrive - GRUPO NEST, S.C\\Documentos\\GeminiSoftware\\gemini-backend'; npx prisma db push",
+      "command": "npx prisma migrate dev --name ${input:migrationName}",
+      "options": { "cwd": "${workspaceFolder}/gemini-backend" },
       "problemMatcher": []
+    },
+    {
+      "label": "Backup Local Database",
+      "type": "shell",
+      "command": "npm run db:backup",
+      "options": { "cwd": "${workspaceFolder}/gemini-backend" },
+      "problemMatcher": []
+    }
+  ],
+  "inputs": [
+    {
+      "id": "migrationName",
+      "type": "promptString",
+      "description": "Migration name (snake_case, e.g. add_project_video)"
     }
   ]
 }

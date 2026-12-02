@@ -1,9 +1,9 @@
 import { Request, Response } from 'express';
-import { PrismaClient } from '@prisma/client';
 import slugify from 'slugify';
-import { AuthRequest } from '../middleware/auth';
-
-const prisma = new PrismaClient();
+import { prisma } from '../lib/prisma';
+import { AuthRequest, hasValidToken } from '../middleware/auth';
+import { contentChanged } from '../services/siteRebuild';
+import { removeUnusedImages } from '../services/uploads';
 
 // Helper to parse JSON strings safely
 const parseJSON = (str: string | null | undefined, fallback: any = []) => {
@@ -22,8 +22,9 @@ export const getAllProjects = async (req: Request, res: Response) => {
   try {
     const { category, featured, limit, page = '1' } = req.query;
     
-    // Check if user is authenticated (for admin panel)
-    const isAuthenticated = req.headers.authorization;
+    // Check if user is authenticated (for admin panel): the token must verify,
+    // a missing or invalid one just means the public (published only) view
+    const isAuthenticated = hasValidToken(req);
     
     // Only filter by published if not authenticated (public view)
     const where: any = isAuthenticated ? {} : { published: true };
@@ -161,8 +162,17 @@ export const createProject = async (req: AuthRequest, res: Response) => {
       order,
     } = req.body;
     
-    // Generate slug
-    let slug = slugify(title, { lower: true, strict: true });
+    if (!title || !category || !description) {
+      return res.status(400).json({
+        success: false,
+        message: 'Título, categoría y descripción son requeridos',
+      });
+    }
+    
+    // Use the slug written in the admin panel; fall back to the title
+    let slug =
+      (typeof req.body.slug === 'string' && slugify(req.body.slug, { lower: true, strict: true })) ||
+      slugify(title, { lower: true, strict: true });
     
     // Check if slug exists
     const existing = await prisma.project.findUnique({ where: { slug } });
@@ -201,11 +211,15 @@ export const createProject = async (req: AuthRequest, res: Response) => {
           projectId: project.id,
           url: img.url,
           alt: img.alt || null,
+          caption: img.caption || null,
           order: index,
         })),
       });
     }
     
+    // The chat assistant describes the portfolio from this data
+    contentChanged('project');
+
     // Fetch created project with images
     const createdProject = await prisma.project.findUnique({
       where: { id: project.id },
@@ -268,10 +282,13 @@ export const updateProject = async (req: AuthRequest, res: Response) => {
       });
     }
     
-    // Generate new slug if title changed
+    // The slug is the public URL of the project, so it only changes when the
+    // admin edits it on purpose. Renaming the project keeps its URL.
     let slug = existing.slug;
-    if (title && title !== existing.title) {
-      slug = slugify(title, { lower: true, strict: true });
+    const requestedSlug =
+      typeof req.body.slug === 'string' ? slugify(req.body.slug, { lower: true, strict: true }) : '';
+    if (requestedSlug && requestedSlug !== existing.slug) {
+      slug = requestedSlug;
       const slugExists = await prisma.project.findFirst({
         where: { slug, id: { not: id } },
       });
@@ -309,24 +326,41 @@ export const updateProject = async (req: AuthRequest, res: Response) => {
     
     // Handle images if provided
     if (images && Array.isArray(images)) {
-      // Delete existing images
-      await prisma.projectImage.deleteMany({
-        where: { projectId: id },
-      });
-      
-      // Create new images
-      if (images.length > 0) {
-        await prisma.projectImage.createMany({
-          data: images.map((img: any, index: number) => ({
-            projectId: id,
-            url: img.url,
-            alt: img.alt || null,
-            order: index,
-          })),
-        });
-      }
+      const previousUrls = (await prisma.projectImage.findMany({ where: { projectId: id }, select: { url: true } })).map(
+        (image) => image.url,
+      );
+      const keptUrls = new Set(images.map((img: { url?: string }) => img?.url).filter(Boolean));
+
+      // Replace images atomically so a bad image cannot leave the project with none
+      await prisma.$transaction([
+        // Delete existing images
+        prisma.projectImage.deleteMany({
+          where: { projectId: id },
+        }),
+        // Create new images
+        ...(images.length > 0
+          ? [
+              prisma.projectImage.createMany({
+                data: images.map((img: any, index: number) => ({
+                  projectId: id,
+                  url: img.url,
+                  alt: img.alt || null,
+                  caption: img.caption || null,
+                  order: index,
+                })),
+              }),
+            ]
+          : []),
+      ]);
+
+      // Files of images removed from the project are deleted from disk
+      void removeUnusedImages(previousUrls.filter((url) => !keptUrls.has(url))).catch((error) =>
+        console.warn('[uploads] Cleanup after project update failed:', error),
+      );
     }
-    
+
+    contentChanged('project');
+
     // Fetch updated project with images
     const updatedProject = await prisma.project.findUnique({
       where: { id },
@@ -362,16 +396,22 @@ export const deleteProject = async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
     
-    const existing = await prisma.project.findUnique({ where: { id } });
+    const existing = await prisma.project.findUnique({ where: { id }, include: { images: { select: { url: true } } } });
     if (!existing) {
       return res.status(404).json({
         success: false,
         message: 'Proyecto no encontrado',
       });
     }
-    
+
+    // Image rows go with the project (onDelete: Cascade); their files are
+    // removed afterwards unless another project uses them
     await prisma.project.delete({ where: { id } });
-    
+    void removeUnusedImages([...existing.images.map((image) => image.url), existing.thumbnail ?? '']).catch((error) =>
+      console.warn('[uploads] Cleanup after project delete failed:', error),
+    );
+    contentChanged('project');
+
     res.json({
       success: true,
       message: 'Proyecto eliminado exitosamente',

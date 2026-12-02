@@ -1,52 +1,45 @@
 import { Router } from 'express';
-import { chatWithAI, searchProjects, getConversationHistory, listConversations, getConversationById, updateConversationStatus, deleteConversation } from '../controllers/aiController';
-import { authenticate } from '../middleware/auth';
+import {
+  chatStream,
+  chatWithAI,
+  deleteConversation,
+  getAIStatus,
+  getConversationById,
+  getConversationHistory,
+  listConversations,
+  searchProjects,
+  updateConversationStatus,
+} from '../controllers/aiController';
+import { authenticate, authorize } from '../middleware/auth';
+import { chatLimiter, searchLimiter } from '../middleware/rateLimits';
 import { testEmailConnection } from '../services/emailService';
 
 const router = Router();
 
-// AI Chat endpoint (público)
-router.post('/chat', chatWithAI);
-
-// AI-powered semantic search (público)
-router.post('/search', searchProjects);
-
-// Obtener historial de conversación por sessionId (público)
+// Public: website chat widget
+router.post('/chat', chatLimiter, chatWithAI); // one JSON answer
+router.post('/chat/stream', chatLimiter, chatStream); // Server-Sent Events
 router.get('/history/:sessionId', getConversationHistory);
 
-// Listar todas las conversaciones (admin only)
-router.get('/conversations', authenticate, listConversations);
+// Public: project search box (keywords, no AI call)
+router.post('/search', searchLimiter, searchProjects);
 
-// Obtener conversación completa por ID (admin only)
-router.get('/conversations/:id', authenticate, getConversationById);
+// Admin
+router.get('/status', authenticate, authorize('ADMIN', 'EDITOR'), getAIStatus);
+router.get('/conversations', authenticate, authorize('ADMIN', 'EDITOR'), listConversations);
+router.get('/conversations/:id', authenticate, authorize('ADMIN', 'EDITOR'), getConversationById);
+router.patch('/conversations/:id', authenticate, authorize('ADMIN', 'EDITOR'), updateConversationStatus);
+router.delete('/conversations/:id', authenticate, authorize('ADMIN'), deleteConversation);
 
-// Actualizar estado de conversación (admin only)
-router.patch('/conversations/:id', authenticate, updateConversationStatus);
-
-// Eliminar conversación (admin only)
-router.delete('/conversations/:id', authenticate, deleteConversation);
-
-// Test email connection (admin only)
-router.get('/test-email', authenticate, async (req, res) => {
-  try {
-    const result = await testEmailConnection();
-    if (result) {
-      return res.json({
-        success: true,
-        message: 'Email service configured correctly! You will receive notifications when hot leads are detected.'
-      });
-    } else {
-      return res.status(500).json({
-        success: false,
-        message: 'Email service is not configured correctly. Check your SMTP settings.'
-      });
-    }
-  } catch {
-    return res.status(500).json({
-      success: false,
-      message: 'Error testing email connection'
-    });
-  }
+// Admin: checks the SMTP connection used for lead alerts
+router.get('/test-email', authenticate, authorize('ADMIN'), async (_req, res) => {
+  const ok = await testEmailConnection();
+  return res.status(ok ? 200 : 500).json({
+    success: ok,
+    message: ok
+      ? 'El correo está configurado correctamente: recibirás las alertas de leads.'
+      : 'No se pudo conectar con el servidor de correo. Revisa SMTP_HOST, SMTP_USER y SMTP_PASS.',
+  });
 });
 
 export default router;
