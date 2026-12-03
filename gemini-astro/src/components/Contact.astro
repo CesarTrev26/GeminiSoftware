@@ -152,6 +152,7 @@ const socials = [
 
 <script>
   import { API_URL } from '@/lib/config';
+  import { CONTACT_SERVICE_FOR_INTEREST, prefill, readVisitor, rememberVisitor } from '@/lib/visitor';
 
   const form = document.getElementById('contact-form') as HTMLFormElement | null;
   const status = document.getElementById('form-status');
@@ -162,6 +163,14 @@ const socials = [
     const icon = form.querySelector<HTMLElement>('[data-submit-icon]')!;
     const spinner = form.querySelector<HTMLElement>('[data-submit-spinner]')!;
     let statusTimer = 0;
+
+    // What the visitor already gave in the chat's form or an earlier form
+    const known = readVisitor();
+    const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement | HTMLSelectElement | null;
+    prefill(field('name'), known.name);
+    prefill(field('email'), known.email);
+    prefill(field('phone'), known.phone);
+    prefill(field('service'), known.interest && CONTACT_SERVICE_FOR_INTEREST[known.interest]);
 
     const showStatus = (text: string, ok: boolean) => {
       status.textContent = text;
@@ -212,6 +221,7 @@ const socials = [
         if (!response.ok || !result?.success) throw new Error(result?.message || `HTTP ${response.status}`);
 
         (window as unknown as { trackContactSubmission?: () => void }).trackContactSubmission?.();
+        rememberVisitor({ name: payload.name, email: payload.email, phone: payload.phone });
         form.reset();
         showStatus('✓ ¡Mensaje enviado con éxito! Te contactaremos pronto.', true);
       } catch (error) {

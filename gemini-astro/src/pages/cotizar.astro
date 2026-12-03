@@ -534,12 +534,12 @@ const launchExample = example.toLocaleDateString('es-MX', { month: 'long', year:
 
             <div class="form-field">
               <label for="contactEmail">Tu correo electrónico *</label>
-              <input type="email" id="contactEmail" name="contactEmail" required class="form-input">
+              <input type="email" id="contactEmail" name="contactEmail" required autocomplete="email" class="form-input">
             </div>
 
             <div class="form-field">
               <label for="contactPhone">Tu teléfono (opcional)</label>
-              <input type="tel" id="contactPhone" name="contactPhone" class="form-input">
+              <input type="tel" id="contactPhone" name="contactPhone" autocomplete="tel" class="form-input">
             </div>
 
             <div class="form-field">
@@ -785,6 +785,7 @@ const launchExample = example.toLocaleDateString('es-MX', { month: 'long', year:
 
 <script>
   import { API_URL } from '@/lib/config';
+  import { prefill, readVisitor, rememberVisitor } from '@/lib/visitor';
 
   const form = document.getElementById('quoteForm') as HTMLFormElement;
   const submitBtn = document.getElementById('submitBtn') as HTMLButtonElement;
@@ -792,6 +793,11 @@ const launchExample = example.toLocaleDateString('es-MX', { month: 'long', year:
   const submitLoader = document.getElementById('submitLoader') as HTMLSpanElement;
   const successMessage = document.getElementById('successMessage') as HTMLDivElement;
   const errorMessage = document.getElementById('errorMessage') as HTMLDivElement;
+
+  // Contact details the visitor already gave in the chat or the contact form
+  const known = readVisitor();
+  prefill(document.getElementById('contactEmail') as HTMLInputElement | null, known.email);
+  prefill(document.getElementById('contactPhone') as HTMLInputElement | null, known.phone);
 
   // Mostrar/ocultar opciones de tienda
   const hasStoreInputs = document.querySelectorAll('input[name="hasStore"]');
@@ -890,6 +896,8 @@ const launchExample = example.toLocaleDateString('es-MX', { month: 'long', year:
         const errorData = await response.json().catch(() => ({}));
         throw new Error(errorData.error || 'Error al enviar la solicitud');
       }
+
+      rememberVisitor({ email: String(data.contactEmail ?? ''), phone: String(data.contactPhone ?? '') });
 
       // Mostrar mensaje de éxito y ocultar formulario
       form.classList.add('hidden');

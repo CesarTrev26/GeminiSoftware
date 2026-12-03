@@ -238,7 +238,7 @@ export function render(root: HTMLElement): void {
             mini(
               `#conversaciones/${encodeURIComponent(c.id)}`,
               c.visitorName?.trim() || 'Visitante anónimo',
-              c.lastMessage || 'Sin mensajes',
+              c.lastMessage || (c.visitorInterest ? `Le interesa: ${c.visitorInterest}` : 'Sin mensajes'),
               statusBadge(CONVERSATION_STATUS[conversationStatus(c.status)]),
               c.updatedAt || c.createdAt,
             ),

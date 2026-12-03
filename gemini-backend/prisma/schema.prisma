@@ -287,11 +287,14 @@ model ChatConversation {
   sessionId String        @unique
   messages  ChatMessage[]
 
-  // Visitor details: given by the visitor or extracted by the lead analysis
-  visitorName    String?
-  visitorEmail   String?
-  visitorPhone   String?
-  visitorCompany String?
+  // Visitor details: from the form shown before the chat (name, phone,
+  // interest) or extracted from the messages by the lead analysis
+  visitorName     String?
+  visitorEmail    String?
+  visitorPhone    String?
+  visitorCompany  String?
+  visitorInterest String? // Chosen in the form, e.g. "Tienda en línea" (src/services/ai/intake.ts)
+  intakeAt        DateTime? // When the visitor filled that form
 
   // Metadata
   userAgent String?

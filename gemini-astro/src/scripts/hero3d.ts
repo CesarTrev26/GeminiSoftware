@@ -1,6 +1,8 @@
 // WebGL hero: the Gemini mark in 3D. A gradient orb with an atmosphere glow,
 // the two slashes floating in front of it, orbit rings with satellites and a
-// star field. Loaded lazily, rendered only while the hero is on screen.
+// star field. The mark always faces the viewer (it sits off-centre, so it is
+// turned toward the camera) and looks toward the pointer. Loaded lazily,
+// rendered only while the hero is on screen.
 import {
   AdditiveBlending,
   AmbientLight,
@@ -21,6 +23,7 @@ import {
   ShaderMaterial,
   SphereGeometry,
   TorusGeometry,
+  Vector3,
   WebGLRenderer,
 } from 'three';
 
@@ -300,17 +303,23 @@ export function initHero3D(canvas: HTMLCanvasElement, host: HTMLElement): boolea
   resize();
   new ResizeObserver(resize).observe(host);
 
-  /* Input */
-  const pointer = { x: 0, y: 0 };
+  /* Input: the pointer in window coordinates, or null when there is none
+     (touch screens, or it left the window): then the mark faces the viewer. */
+  let pointer: { x: number; y: number } | null = null;
   const eased = { x: 0, y: 0, scroll: 0 };
   window.addEventListener(
     'pointermove',
     (event) => {
-      pointer.x = (event.clientX / window.innerWidth - 0.5) * 2;
-      pointer.y = (event.clientY / window.innerHeight - 0.5) * 2;
+      if (event.pointerType === 'touch') return;
+      pointer = { x: event.clientX, y: event.clientY };
     },
     { passive: true },
   );
+  document.addEventListener('mouseout', (event) => {
+    if (!event.relatedTarget) pointer = null;
+  });
+  window.addEventListener('blur', () => (pointer = null));
+  const onScreen = new Vector3();
 
   let visible = true;
   new IntersectionObserver((entries) => (visible = entries[0].isIntersecting)).observe(host);
@@ -328,16 +337,29 @@ export function initHero3D(canvas: HTMLCanvasElement, host: HTMLElement): boolea
     const time = (now - startedAt) / 1000;
     const k = 1 - Math.exp(-dt * 4);
 
-    eased.x += (pointer.x - eased.x) * k;
-    eased.y += (pointer.y - eased.y) * k;
     const scrollTarget = Math.min(1, Math.max(0, window.scrollY / Math.max(1, host.clientHeight)));
     eased.scroll += (scrollTarget - eased.scroll) * k;
 
     const intro = 1 - Math.pow(1 - Math.min(1, time / 1.6), 3);
     rig.scale.setScalar(base.scale * (0.72 + 0.28 * intro) * (1 - eased.scroll * 0.18));
     rig.position.set(base.x, base.y + Math.sin(time * 0.7) * 0.07 + eased.scroll * 1.3, 0);
-    rig.rotation.y = eased.x * 0.42 + eased.scroll * 0.7 + (1 - intro) * -0.9;
-    rig.rotation.x = eased.y * 0.24 - eased.scroll * 0.25;
+
+    // Where the pointer is relative to the mark, in screen units (-1..1, y up)
+    let lookX = 0;
+    let lookY = 0;
+    if (pointer) {
+      const rect = host.getBoundingClientRect();
+      onScreen.copy(rig.position).project(camera);
+      lookX = MathUtils.clamp(((pointer.x - rect.left) / rect.width) * 2 - 1 - onScreen.x, -1.2, 1.2);
+      lookY = MathUtils.clamp(1 - ((pointer.y - rect.top) / rect.height) * 2 - onScreen.y, -1.2, 1.2);
+    }
+    eased.x += (lookX - eased.x) * k;
+    eased.y += (lookY - eased.y) * k;
+
+    // Turned toward the camera from its off-centre spot, then toward the pointer
+    const depth = camera.position.z - rig.position.z;
+    rig.rotation.y = Math.atan2(-rig.position.x, depth) + eased.x * 0.38 + (1 - intro) * -0.9;
+    rig.rotation.x = Math.atan2(rig.position.y, depth) - eased.y * 0.26;
 
     orb.rotation.y = time * 0.08;
     slashes.position.y = Math.sin(time * 0.9) * 0.035;
@@ -345,7 +367,7 @@ export function initHero3D(canvas: HTMLCanvasElement, host: HTMLElement): boolea
     rings.forEach((ring) => (ring.rotation.z += ring.userData.speed * dt));
 
     stars.rotation.y = time * 0.012 - eased.x * 0.06;
-    stars.rotation.x = -eased.y * 0.04;
+    stars.rotation.x = eased.y * 0.04;
     stars.position.y = eased.scroll * 1.6;
 
     orbUniforms.uTime.value = time;

@@ -90,6 +90,7 @@ detail) may be taller. When adding content to a section that fits, check
 | `data-reveal` | Fades/slides in when scrolled into view (only when JS runs: `html.js`) |
 | `data-tilt` | 3D tilt following the pointer (`--rx`, `--ry`, `--mx`, `--my`) |
 | `data-parallax-root` | Pointer parallax for children (`--px`, `--py`) |
+| `data-look` | Direction from the element to the pointer, -1 to 1 (`--lx`, `--ly`); 0 at rest. Used to turn 3D pieces toward the pointer. |
 | `data-progress` | Scroll progress 0-1 in `--p` (scroll-linked 3D scenes) |
 | `data-count` (+ `data-suffix`) | Number counter when visible |
 
@@ -99,11 +100,16 @@ Lenis smooth scrolling runs only with a fine pointer and without
 ## 3D
 
 - **Hero** (`scripts/hero3d.ts`): three.js scene of the logo (gradient orb, the
-  two slashes, orbit rings, stars), reacting to pointer and scroll. Loaded after
+  two slashes, orbit rings, stars). At rest the logo faces the camera from
+  wherever it sits on screen; with a mouse it turns toward the pointer. Loaded after
   `load` + idle; the render loop pauses off-screen; a CSS orb is the fallback.
 - **Service scenes** (`components/Scene3D.astro`): pure CSS 3D (perspective,
   `preserve-3d`, `translateZ`), variants `code`, `mobile`, `software`,
   `marketing`, `design`, `maintenance`.
+
+Every 3D piece (hero orb and floating panels, service scenes, About laptop)
+faces the visitor at rest and turns toward the pointer (`data-look`), never
+toward the edge of the screen. Touch screens and reduced motion keep them still.
 - **About** laptop and **service cards** flips: CSS 3D driven by `--p` and
   hover/focus.
 

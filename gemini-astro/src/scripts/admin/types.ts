@@ -107,6 +107,10 @@ export interface ConversationSummary {
   visitorEmail?: string | null;
   visitorPhone?: string | null;
   visitorCompany?: string | null;
+  /** Chosen in the chat's form before the first message */
+  visitorInterest?: string | null;
+  /** When the visitor sent the chat's form (name, phone, interest) */
+  intakeAt?: string | null;
   status: string;
   notes?: string | null;
   /** AI lead analysis (absent on older API versions) */

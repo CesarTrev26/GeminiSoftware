@@ -133,7 +133,10 @@ export async function analyzeConversation(conversationId: string): Promise<LeadA
   let analysis: LeadAnalysis = heuristic;
 
   if (config.ai.leadAnalysis && isAIConfigured()) {
-    const transcript = messages.map((m) => `${m.role === 'user' ? 'Visitante' : 'Asistente'}: ${m.content}`).join('\n');
+    const form = conversation.intakeAt
+      ? `Formulario inicial (obligatorio para chatear): le interesa ${conversation.visitorInterest ?? 'sin indicar'}; dejó nombre y teléfono.\n\n`
+      : '';
+    const transcript = form + messages.map((m) => `${m.role === 'user' ? 'Visitante' : 'Asistente'}: ${m.content}`).join('\n');
     try {
       const result = await generate({
         systemInstruction: LEAD_INSTRUCTION,
@@ -184,6 +187,7 @@ export async function analyzeConversation(conversationId: string): Promise<LeadA
       visitorEmail: updated.visitorEmail,
       visitorPhone: updated.visitorPhone,
       visitorCompany: updated.visitorCompany,
+      visitorInterest: updated.visitorInterest,
       score: updated.leadScore,
       summary: updated.leadSummary,
       interests: parseList(updated.interests),

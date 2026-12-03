@@ -42,7 +42,7 @@ npm run db:seed             # optional sample content (needs ADMIN_PASSWORD)
 | `Service` (`services`) | Service cards | `features` JSON string; `icon` also decides the `/servicios` anchor. |
 | `Contact` (`contacts`) | Contact form messages | Status workflow below. |
 | `QuoteRequest` (`quote_requests`) | `/cotizar` questionnaire | List answers stored as JSON strings; `quotedAmount` Decimal. |
-| `ChatConversation` (`chat_conversations`) | One per chat session | `sessionId` unique (random id from the browser). Lead fields: `leadScore`, `leadSummary`, `interests`, `visitorPhone`, `visitorCompany`, `notifiedStatus`, `analyzedAt`, `lastMessageAt`. |
+| `ChatConversation` (`chat_conversations`) | One per chat session | `sessionId` unique (random id from the browser). Lead fields: `leadScore`, `leadSummary`, `interests`, `visitorPhone`, `visitorCompany`, `notifiedStatus`, `analyzedAt`, `lastMessageAt`. From the chat's form: `visitorName`, `visitorPhone`, `visitorInterest`, `intakeAt` (migration `20261203064228_chat_intake`). |
 | `ChatMessage` (`chat_messages`) | Messages | `role` `user` / `assistant`; assistant rows record `model`, `latencyMs`, `tokensIn`, `tokensOut`. Cascade with the conversation. |
 | `Testimonial`, `Setting` | Not used yet | |
 

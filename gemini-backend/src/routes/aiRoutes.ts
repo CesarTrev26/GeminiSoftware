@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import {
+  chatIntake,
   chatStream,
   chatWithAI,
   deleteConversation,
@@ -11,12 +12,13 @@ import {
   updateConversationStatus,
 } from '../controllers/aiController';
 import { authenticate, authorize } from '../middleware/auth';
-import { chatLimiter, searchLimiter } from '../middleware/rateLimits';
+import { chatLimiter, formLimiter, searchLimiter } from '../middleware/rateLimits';
 import { testEmailConnection } from '../services/emailService';
 
 const router = Router();
 
 // Public: website chat widget
+router.post('/chat/intake', formLimiter, chatIntake); // name, phone, interest (emails the team)
 router.post('/chat', chatLimiter, chatWithAI); // one JSON answer
 router.post('/chat/stream', chatLimiter, chatStream); // Server-Sent Events
 router.get('/history/:sessionId', getConversationHistory);

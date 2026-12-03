@@ -173,7 +173,7 @@ const services: Array<{ id: string; icon: Variant; title: string; subtitle: stri
               </div>
 
               <div class:list={[index % 2 === 1 && 'lg:order-1']} data-reveal={index % 2 === 1 ? 'left' : 'right'}>
-                <Scene3D variant={service.icon} flip={index % 2 === 1} />
+                <Scene3D variant={service.icon} />
               </div>
             </article>
           ))}
