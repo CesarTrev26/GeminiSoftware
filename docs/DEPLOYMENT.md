@@ -177,6 +177,7 @@ Postgres → **Backups → Restore** (whole database to that day), or the API's 
 | Admin → Estado del sistema → Imágenes says "Sin bucket" | Variables | The `S3_*` variables are missing: images would be written to the container and lost on the next deploy. |
 | Site works, browser calls fail with CORS | Browser console | Add the origin to `CORS_ORIGIN`. Preview URLs on `*.vercel.app` are allowed automatically. |
 | Docker build fails | CI job "Backend Docker image" | Same `Dockerfile` as Railway; fix it there first. |
+| CI takes much longer than ~2 min | The slow job's log | Railway waits for CI, so the deploy waits too. Every job stops after 15 minutes; re-run it from the run's page (**Re-run failed jobs**). Slow downloads from GitHub's side are usually temporary. |
 
 ## Costs
 
