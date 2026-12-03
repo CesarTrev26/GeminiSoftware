@@ -171,6 +171,7 @@ Postgres → **Backups → Restore** (whole database to that day), or the API's 
 |---|---|---|
 | Deploy skipped | Deployment says "Waiting for CI" / skipped | A CI workflow failed on that commit: fix it and push. CI runs over two hours also skip the deploy. |
 | Deploy failed in **Pre-deploy** | Deploy logs | `prisma migrate deploy` failed: read the SQL error. The previous version keeps serving. |
+| `[backup] Failed` in the pre-deploy logs | Deploy logs | The migrations still ran, without a fresh backup; the newest `-scheduled` backup is the fallback. Before the 2026-12-03 fix, every migration that added a column failed this way (P2022). |
 | Deploy failed on **Healthcheck** | Deploy logs (runtime) | The API crashed on start: usually a missing variable. `⚠️` lines list configuration problems. |
 | `/api/health` 503 | Logs, Postgres → Metrics | The database is unreachable: check `DATABASE_URL=${{Postgres.DATABASE_URL}}` and that Postgres is running. |
 | Admin → Estado del sistema → Imágenes says "Sin bucket" | Variables | The `S3_*` variables are missing: images would be written to the container and lost on the next deploy. |

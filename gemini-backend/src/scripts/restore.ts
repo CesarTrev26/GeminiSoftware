@@ -44,6 +44,9 @@ async function main() {
   if (users?.matched) {
     console.log(`[restore] ${users.matched} user(s) already existed with the same email: kept the existing account(s)`);
   }
+  for (const r of results.filter((item) => item.ignored)) {
+    console.log(`[restore] ${r.table}: left out columns this version no longer has: ${r.ignored?.join(', ')}`);
+  }
 
   // Fewer rows than the file means some were skipped for clashing with
   // existing ones (same slug or email under another id)

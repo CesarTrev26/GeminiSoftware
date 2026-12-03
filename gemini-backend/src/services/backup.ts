@@ -2,10 +2,10 @@
 // gzip-compressed and stored in the bucket under backups/ (browsable and
 // downloadable from the Railway dashboard: bucket → Files → backups).
 //
-// They complement Railway's own Postgres volume backups (enable Daily in the
-// Postgres service → Backups tab): those restore the whole volume inside
-// Railway, these can be downloaded and restored anywhere with
-// `npm run db:restore -- <file>`. See docs/DATABASE.md.
+// On Railway's Hobby plan these are the only backups (volume backups are a
+// Pro feature). They can be downloaded and restored anywhere with
+// `npm run db:restore -- <file>`. The pre-deploy one runs before migrations,
+// so it saves only the columns the database already has. See docs/DATABASE.md.
 import { config } from '../config';
 import { encodeDataset, exportDataset } from './dataset';
 import { storage } from './storage';

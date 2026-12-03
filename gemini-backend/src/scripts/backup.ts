@@ -6,14 +6,15 @@
 import { Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma';
 import { backupDatabase } from '../services/backup';
+import { EmptyDatabaseError } from '../services/dataset';
 
 const reason = process.argv[2] || 'manual';
 
 backupDatabase(reason)
   .then((backup) => console.log(`[backup] Saved backups/${backup.name}`))
   .catch((error) => {
-    // P2021: table does not exist. A brand-new database has nothing to save.
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2021') {
+    // A brand-new database has nothing to save (P2021: table does not exist)
+    if (error instanceof EmptyDatabaseError || (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2021')) {
       console.log('[backup] Skipped: the database has no tables yet (first deploy)');
       return;
     }
