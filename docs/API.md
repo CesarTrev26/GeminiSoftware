@@ -19,7 +19,7 @@ Base URL: `https://api.geminisoftware.mx/api` (production, Railway),
 |---|---|
 | All `/api` routes | 500 / 15 min |
 | `POST /auth/login` | 10 failed attempts / 15 min |
-| `POST /contacts`, `POST /quotes` | 10 / hour |
+| `POST /contacts`, `POST /quotes`, `POST /ai/chat/intake` | 10 / hour, counted together |
 | `POST /ai/chat`, `POST /ai/chat/stream` | 40 / 10 min |
 | `POST /ai/search` | 60 / min |
 
@@ -96,10 +96,11 @@ configured, schedules a site rebuild.
 |---|---|---|---|
 | POST | `/ai/chat` | — | `{message (≤2,000), sessionId ([A-Za-z0-9_-]{8,100})}` → `{message, projects?:[{slug,title,category,description}], actions?:[{type:"link"\|"whatsapp", label, href}], sessionId, isAI}` |
 | POST | `/ai/chat/stream` | — | Same body; answers with Server-Sent Events (below) |
+| POST | `/ai/chat/intake` | — | The form before the first message: `{sessionId, name, phone, interest}` → `{sessionId, name, interest}` (name as stored). 400 with a message for the visitor when a field is wrong (rules and interest list in [AI.md](AI.md#the-form-before-chatting)). Emails the team once per person, in the background. |
 | GET | `/ai/history/:sessionId` | — | Last 50 messages of that session (`projects` as cards) |
 | POST | `/ai/search` | — | `{query}` → `{projects, message?}`. Keyword search over the published portfolio; no AI call. |
 | GET | `/ai/status` | ADMIN, EDITOR | Model, last success/error, last 7 days usage |
-| GET | `/ai/conversations` | ADMIN, EDITOR | Query: `status`, `limit` (≤200), `page`. Each item includes `leadScore`, `leadSummary`, `interests`, contact fields, `messageCount`, `lastMessage`. |
+| GET | `/ai/conversations` | ADMIN, EDITOR | Query: `status`, `limit` (≤200), `page`. Each item includes `leadScore`, `leadSummary`, `interests`, contact fields, `visitorInterest` and `intakeAt` (from the chat's form), `messageCount`, `lastMessage`. |
 | GET | `/ai/conversations/:id` | ADMIN, EDITOR | Full transcript (assistant messages include `model`, `latencyMs`) |
 | PATCH | `/ai/conversations/:id` | ADMIN, EDITOR | `{status?, notes?}` |
 | DELETE | `/ai/conversations/:id` | ADMIN | |

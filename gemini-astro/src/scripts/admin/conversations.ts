@@ -24,8 +24,17 @@ import {
 const visitor = (c: { visitorName?: string | null; visitorCompany?: string | null }) =>
   c.visitorName?.trim() || c.visitorCompany?.trim() || 'Visitante anónimo';
 
-const contactLine = (c: { visitorEmail?: string | null; visitorPhone?: string | null }) =>
-  c.visitorEmail || c.visitorPhone || 'Sin datos de contacto';
+const contactLine = (c: ConversationSummary) =>
+  [c.visitorPhone || c.visitorEmail, c.visitorInterest].filter(Boolean).join(' · ') || 'Sin datos de contacto';
+
+/** "Sitio web" → "sitio web", but "UI/UX" stays as it is. */
+const lowerFirst = (text: string) => (/^\p{Lu}\p{Ll}/u.test(text) ? text[0].toLowerCase() + text.slice(1) : text);
+
+function whatsappGreeting(c: ConversationSummary): string {
+  const name = c.visitorName?.trim().split(/\s+/)[0];
+  const about = c.visitorInterest && c.visitorInterest !== 'Otro' ? ` sobre ${lowerFirst(c.visitorInterest)}` : '';
+  return `Hola${name ? ` ${name}` : ''}, te escribimos de Gemini Software por tu consulta${about} en el chat del sitio.`;
+}
 
 function scoreTone(score: number): Tone {
   if (score >= 75) return 'hot';
@@ -43,13 +52,13 @@ export function render(root: HTMLElement, param?: string): void {
     subtitle: 'Chats de visitantes con el asistente de IA del sitio, con su análisis de interés',
     colsClass: 'cols-conversations',
     head: ['Visitante', 'Resumen de la IA', 'Puntuación', 'Estado', 'Actividad'],
-    searchPlaceholder: 'Buscar por nombre, empresa, correo o mensaje',
+    searchPlaceholder: 'Buscar por nombre, teléfono, interés o mensaje',
     statuses: CONVERSATION_STATUS,
     normalize: conversationStatus,
     get: () => cache.conversations,
     load: loadConversations,
     isUnread: (c) => conversationStatus(c.status) === 'HOT_LEAD',
-    searchFields: (c) => [c.visitorName, c.visitorCompany, c.visitorEmail, c.visitorPhone, c.lastMessage, c.leadSummary, c.notes],
+    searchFields: (c) => [c.visitorName, c.visitorCompany, c.visitorEmail, c.visitorPhone, c.visitorInterest, c.lastMessage, c.leadSummary, c.notes],
     empty: { icon: 'chat', title: 'Aún no hay conversaciones', text: 'Los chats con el asistente del sitio aparecerán aquí.' },
     row: (c) => `
       <div class="row__cell row__lead">
@@ -76,7 +85,7 @@ function openConversation(summary: ConversationSummary, repaint: () => void): vo
       ? `<a class="btn btn--primary btn--sm" href="mailto:${esc(summary.visitorEmail)}">${icon('mail', 'ico--sm')}Escribir por correo</a>`
       : '',
     summary.visitorPhone
-      ? `<a class="btn btn--ghost btn--sm" href="${esc(whatsappUrl(summary.visitorPhone, `Hola${summary.visitorName ? ` ${summary.visitorName.split(' ')[0]}` : ''}, te escribimos de Gemini Software por tu consulta en el chat del sitio.`))}" target="_blank" rel="noopener">${icon('chat', 'ico--sm')}WhatsApp</a>
+      ? `<a class="btn btn--ghost btn--sm" href="${esc(whatsappUrl(summary.visitorPhone, whatsappGreeting(summary)))}" target="_blank" rel="noopener">${icon('chat', 'ico--sm')}WhatsApp</a>
          <a class="btn btn--ghost btn--sm" href="tel:${esc(summary.visitorPhone.replace(/[^\d+]/g, ''))}">${icon('phone', 'ico--sm')}Llamar</a>`
       : '',
   ].join('');
@@ -86,6 +95,8 @@ function openConversation(summary: ConversationSummary, repaint: () => void): vo
     ['Empresa', summary.visitorCompany],
     ['Correo', summary.visitorEmail],
     ['Teléfono', summary.visitorPhone],
+    ['Le interesa', summary.visitorInterest],
+    ['Formulario del chat', summary.intakeAt ? fmtDateTime(summary.intakeAt) : null],
     ['Página de origen', summary.source],
   ]
     .filter(([, value]) => value)

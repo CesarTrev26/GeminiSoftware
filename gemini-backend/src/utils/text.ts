@@ -69,6 +69,9 @@ export function parseList(value: unknown): string[] {
 }
 
 /** Shortens text to `max` characters on a word boundary. */
+/** "Sitio web" → "sitio web", but "UI/UX" or "SEO" stay as they are. */
+export const lowerFirst = (text: string): string => (/^\p{Lu}\p{Ll}/u.test(text) ? text[0].toLowerCase() + text.slice(1) : text);
+
 export function truncate(text: string, max: number): string {
   if (text.length <= max) return text;
   const cut = text.slice(0, max);

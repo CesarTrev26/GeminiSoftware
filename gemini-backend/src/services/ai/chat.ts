@@ -120,7 +120,13 @@ export async function prepareChat(body: unknown, meta: ChatRequestMeta): Promise
     sessionId,
     message,
     knowledge,
-    systemInstruction: chatInstruction(knowledge),
+    // The form fields only (not what the lead analysis guessed from messages)
+    systemInstruction: chatInstruction(
+      knowledge,
+      conversation.intakeAt
+        ? { name: conversation.visitorName, interest: conversation.visitorInterest, hasPhone: Boolean(conversation.visitorPhone) }
+        : undefined,
+    ),
     contents: toContents(history.reverse(), message),
   };
   if (userMessages >= config.ai.maxUserMessages) {

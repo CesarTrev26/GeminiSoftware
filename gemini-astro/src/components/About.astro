@@ -45,8 +45,9 @@ const values = [
       </div>
 
       <div>
-        <!-- Laptop that tilts upright as the section scrolls into view -->
-        <div class="scene" data-progress data-parallax-root aria-hidden="true">
+        <!-- Laptop that tilts upright as the section scrolls into view, then
+             faces the viewer and turns toward the pointer -->
+        <div class="scene" data-progress data-parallax-root data-look aria-hidden="true">
           <div class="scene__glow"></div>
           <div class="scene__laptop">
             <img
@@ -155,10 +156,10 @@ const values = [
     position: relative;
     transform-origin: 50% 85%;
     transform:
-      rotateX(calc((1 - var(--t)) * 46deg + var(--py, 0) * -4deg))
-      rotateY(calc(-16deg + var(--t) * 10deg + var(--px, 0) * 6deg))
+      rotateX(calc((1 - var(--t)) * 46deg + var(--ly, 0) * -6deg))
+      rotateY(calc(var(--lx, 0) * 12deg))
       scale(calc(0.88 + var(--t) * 0.12));
-    transition: transform 0.25s linear;
+    transition: transform 0.35s var(--ease-out);
     will-change: transform;
   }
   .scene__laptop img {

@@ -6,6 +6,7 @@ import { prisma } from '../lib/prisma';
 import { ChatInputError, fallbackReply, finishChat, prepareChat, SESSION_ID_RE } from '../services/ai/chat';
 import type { PreparedChat } from '../services/ai/chat';
 import { AIUnavailableError, aiStatus, generate, streamText } from '../services/ai/gemini';
+import { parseIntake, saveIntake } from '../services/ai/intake';
 import type { GenerateResult } from '../services/ai/gemini';
 import { findProjects, getKnowledge, projectCard } from '../services/ai/knowledge';
 import { cleanString, parseList } from '../utils/text';
@@ -23,6 +24,21 @@ function inputError(res: Response, error: unknown): boolean {
   }
   return false;
 }
+
+// ============================================
+// CHAT FORM: name, phone and interest before the first message
+// ============================================
+export const chatIntake = async (req: Request, res: Response) => {
+  try {
+    const intake = parseIntake(req.body);
+    await saveIntake(intake, meta(req));
+    return res.json({ success: true, data: { sessionId: intake.sessionId, name: intake.name, interest: intake.interest } });
+  } catch (error) {
+    if (inputError(res, error)) return;
+    console.error('Chat intake error:', error);
+    return res.status(500).json({ success: false, message: 'No se pudieron guardar tus datos. Intenta de nuevo.' });
+  }
+};
 
 // ============================================
 // CHAT (JSON): one complete answer
@@ -212,6 +228,8 @@ const conversationFields = (c: {
   visitorEmail: string | null;
   visitorPhone: string | null;
   visitorCompany: string | null;
+  visitorInterest: string | null;
+  intakeAt: Date | null;
   status: string;
   notes: string | null;
   leadScore: number | null;
@@ -228,6 +246,8 @@ const conversationFields = (c: {
   visitorEmail: c.visitorEmail,
   visitorPhone: c.visitorPhone,
   visitorCompany: c.visitorCompany,
+  visitorInterest: c.visitorInterest,
+  intakeAt: c.intakeAt,
   status: c.status,
   notes: c.notes,
   leadScore: c.leadScore,

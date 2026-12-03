@@ -1,5 +1,5 @@
-// Page-wide motion: smooth scrolling, scroll reveals, 3D tilt, scroll-linked
-// CSS variables and number counters. No animation library: everything is
+// Page-wide motion: smooth scrolling, scroll reveals, 3D tilt, 3D pieces that
+// turn toward the pointer, scroll-linked CSS variables and number counters. No animation library: everything is
 // IntersectionObserver + one requestAnimationFrame loop.
 import Lenis from 'lenis';
 
@@ -169,6 +169,69 @@ if (counters.length) {
     { threshold: 0.6 },
   );
   counters.forEach((el) => io.observe(el));
+}
+
+/* ---------- Look at the pointer: [data-look] gets --lx / --ly (-1..1) ----------
+   The direction from the element's centre to the pointer, wherever the pointer
+   is on the page. 3D pieces use it to face the viewer at rest (0, 0) and turn
+   toward the cursor; they go back to facing forward when it leaves the window. */
+if (finePointer && !reducedMotion) {
+  const lookers = Array.from(document.querySelectorAll<HTMLElement>('[data-look]'));
+  if (lookers.length) {
+    const visible = new Set<HTMLElement>();
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        const el = entry.target as HTMLElement;
+        if (entry.isIntersecting) visible.add(el);
+        else visible.delete(el);
+      });
+    });
+    lookers.forEach((el) => io.observe(el));
+
+    let pointer: { x: number; y: number } | null = null;
+    let raf = 0;
+    const clamp = (value: number) => Math.max(-1, Math.min(1, value));
+    const update = () => {
+      raf = 0;
+      // The distance at which an element is fully turned toward the pointer
+      const reach = Math.max(window.innerWidth, window.innerHeight) * 0.55;
+      visible.forEach((el) => {
+        let x = 0;
+        let y = 0;
+        if (pointer) {
+          const rect = el.getBoundingClientRect();
+          x = clamp((pointer.x - (rect.left + rect.width / 2)) / reach);
+          y = clamp((pointer.y - (rect.top + rect.height / 2)) / reach);
+        }
+        el.style.setProperty('--lx', x.toFixed(3));
+        el.style.setProperty('--ly', y.toFixed(3));
+      });
+    };
+    const schedule = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+    window.addEventListener(
+      'pointermove',
+      (event) => {
+        if (event.pointerType === 'touch') return;
+        pointer = { x: event.clientX, y: event.clientY };
+        schedule();
+      },
+      { passive: true },
+    );
+    // relatedTarget is null when the pointer leaves the window
+    document.addEventListener('mouseout', (event) => {
+      if (event.relatedTarget) return;
+      pointer = null;
+      schedule();
+    });
+    window.addEventListener('blur', () => {
+      pointer = null;
+      schedule();
+    });
+    // Elements move under a still pointer while the page scrolls
+    window.addEventListener('scroll', schedule, { passive: true });
+  }
 }
 
 /* ---------- Pointer parallax: [data-parallax-root] sets --px / --py (-1..1) ---------- */
