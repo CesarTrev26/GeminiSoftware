@@ -22,6 +22,8 @@ jobs:
   backend:
     name: Backend (lint, types, tests, build, migrations)
     runs-on: ubuntu-latest
+    # Each job takes 1-2 min; a stuck one would otherwise hold deploys for 6 h
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: gemini-backend
@@ -78,21 +80,24 @@ jobs:
   backend-image:
     name: Backend Docker image
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
       - name: Build (not pushed)
+        # No layer cache: a fresh build takes about 1.5 min, and the GitHub
+        # Actions cache (~190 MB of layers) once downloaded at 0.4 MB/s,
+        # holding the Railway deploy for over 10 minutes.
         uses: docker/build-push-action@v6
         with:
           context: gemini-backend
           push: false
           tags: gemini-backend:ci
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
 
   frontend:
     name: Frontend (lint, types, build)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: gemini-astro
