@@ -50,7 +50,7 @@ export const getSystemStatus = async (_req: Request, res: Response) => {
           keep: config.backups.keep,
         },
         uploads: { storage: storage.kind, writable: storageOk, ...uploads },
-        email: { ...mailStatus, host: config.email.host },
+        email: { ...mailStatus, host: mailStatus.server },
         site: { autoRebuild: rebuildStatus.enabled, ...rebuildStatus },
         ai: {
           configured: aiStatus.configured,
@@ -83,6 +83,6 @@ export const testEmail = async (_req: Request, res: Response) => {
   const result = await verifyMail();
   res.status(result.ok ? 200 : 502).json({
     success: result.ok,
-    message: result.ok ? 'Conexión con el servidor de correo correcta' : `No se pudo conectar: ${result.error}`,
+    message: result.ok ? 'El servicio de correo responde correctamente' : `El correo no funciona: ${result.error}`,
   });
 };

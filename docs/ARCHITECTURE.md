@@ -20,7 +20,7 @@ flowchart TB
   TEAM[Team] --> ADMIN -->|JWT| API
   SITE -->|build time: GET projects/services| API
   API --> GEMINI[Google Gemini API]
-  API --> SMTP[Hostinger SMTP]
+  API --> MAIL[Resend email API]
   API -. optional deploy hook .-> SITE
   GH[GitHub Actions CI] -.->|checks gate| API
   GH -.->|checks| SITE

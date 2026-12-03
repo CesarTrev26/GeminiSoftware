@@ -27,7 +27,7 @@ from one IP within 15 minutes, logins from that IP are refused until the
 - **Estado del sistema**: database, backups, images, email, site republishing
   and the AI assistant, each green/amber/red with the last error. Admins can
   **Crear respaldo** (database snapshot now) and **Probar correo** (checks the
-  SMTP login).
+  email service without sending: the Resend key, or the SMTP login).
 
 ### Proyectos
 

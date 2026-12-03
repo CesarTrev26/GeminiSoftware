@@ -58,14 +58,21 @@ renaming.
 
 ### Email
 
+With `RESEND_API_KEY` set, every email goes through Resend's HTTPS API and the
+`SMTP_*` settings are not used for sending. Production needs it: Railway's
+Hobby plan blocks outgoing SMTP (ports 25, 465, 587, 2525), so SMTP there
+times out. Without it, the API sends through SMTP (local development, or a
+host that allows it).
+
 | Variable | Default | Description |
 |---|---|---|
+| `RESEND_API_KEY` | — | Resend API key (`re_…`). Create it with **Sending access** only. The `EMAIL_FROM` domain must be verified in Resend ([setup](DEPLOYMENT.md#email-resend)). |
 | `SMTP_HOST` | `smtp.hostinger.com` | |
 | `SMTP_PORT` | `465` | 465 always uses TLS. |
 | `SMTP_SECURE` | — | `true` forces TLS on other ports. |
 | `SMTP_USER` (or `EMAIL_USER`) | — | Without user and password no email is sent (warning logged). |
 | `SMTP_PASS` (or `EMAIL_PASS`) | — | |
-| `EMAIL_FROM` | `Gemini Software <SMTP_USER>` | May include a display name. |
+| `EMAIL_FROM` | `Gemini Software <SMTP_USER>`, else `contact@geminisoftware.mx` | May include a display name. With Resend, its domain must be verified there. |
 | `SMTP_TLS_REJECT_UNAUTHORIZED` | `true` | `false` only for a server with a broken certificate (warning logged). |
 | `NOTIFY_EMAILS` | `SMTP_USER` + `ADMIN_EMAIL` | Recipients of contact and quote notifications. |
 | `LEAD_NOTIFY_EMAILS` | `ADMIN_EMAIL` | Recipients of chat lead alerts. |

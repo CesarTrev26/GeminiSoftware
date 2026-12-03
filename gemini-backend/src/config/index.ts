@@ -99,6 +99,13 @@ export const config = {
     from: env.EMAIL_FROM || (smtpUser ? `Gemini Software <${smtpUser}>` : 'Gemini Software <contact@geminisoftware.mx>'),
     /** Set to "false" only for a mail server with a broken certificate */
     tlsRejectUnauthorized: env.SMTP_TLS_REJECT_UNAUTHORIZED !== 'false',
+    /**
+     * Resend's HTTPS API. When set, every email goes through it instead of
+     * SMTP: Railway's Hobby plan blocks outgoing SMTP ports.
+     */
+    resendApiKey: env.RESEND_API_KEY || undefined,
+    /** Only for tests: a local stand-in for api.resend.com */
+    resendApiUrl: (env.RESEND_API_URL || 'https://api.resend.com').replace(/\/+$/, ''),
     recipients: {
       /** Contact form and quote requests */
       forms: list(env.NOTIFY_EMAILS).length ? list(env.NOTIFY_EMAILS) : unique([smtpUser, adminEmail].filter(Boolean) as string[]),
@@ -180,8 +187,11 @@ export function configWarnings(): string[] {
   if (config.admin.isDefaultPassword) {
     warnings.push('ADMIN_PASSWORD is not set: a first admin account would be created with the default password.');
   }
-  if (!config.email.user || !config.email.pass) {
-    warnings.push('SMTP_USER / SMTP_PASS (or EMAIL_USER / EMAIL_PASS) are not set: notification emails are disabled.');
+  const smtpConfigured = Boolean(config.email.user && config.email.pass);
+  if (!config.email.resendApiKey && !smtpConfigured) {
+    warnings.push('Neither RESEND_API_KEY nor SMTP_USER / SMTP_PASS is set: notification emails are disabled.');
+  } else if (!config.email.resendApiKey && env.RAILWAY_PROJECT_ID) {
+    warnings.push("RESEND_API_KEY is not set: Railway's Hobby plan blocks outgoing SMTP, so emails will time out.");
   }
   if (!config.ai.apiKey) {
     warnings.push('GEMINI_API_KEY is not set: the chat answers with canned replies only.');
@@ -191,7 +201,7 @@ export function configWarnings(): string[] {
       'No bucket configured (S3_BUCKET, S3_ENDPOINT, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY): images and backups go to the container disk, which is wiped on every deploy.',
     );
   }
-  if (!config.email.tlsRejectUnauthorized) {
+  if (!config.email.tlsRejectUnauthorized && !config.email.resendApiKey) {
     warnings.push('SMTP_TLS_REJECT_UNAUTHORIZED=false: the mail server certificate is not verified.');
   }
   return warnings;
