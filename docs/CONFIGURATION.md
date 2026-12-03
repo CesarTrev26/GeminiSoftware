@@ -13,7 +13,7 @@ production from the Railway service's **Variables** (a change is applied with
 |---|---|---|
 | `NODE_ENV` | `development` | `production` on Railway. Hides stack traces, uses the production site URL. |
 | `PORT` | `3001` | Railway sets it; leave it unset there. |
-| `FRONTEND_URL` (or `SITE_URL`) | `https://geminisoftware.mx` in production, `http://localhost:4321` otherwise | Links in emails and in the assistant's answers; always allowed by CORS. |
+| `FRONTEND_URL` (or `SITE_URL`) | `https://geminisoftware.mx` in production, `http://localhost:4321` otherwise | Links in emails and in the assistant's answers; email images load from its `/img/email/`; always allowed by CORS. |
 | `CORS_ORIGIN` (or `CORS_ORIGINS`) | localhost 4321-4323 and 3000 | Comma-separated browser origins. `*.vercel.app` and, outside production, any `localhost` port are allowed too. |
 | `APP_VERSION` | `RAILWAY_GIT_COMMIT_SHA` or `dev` | Shown by `/api/health` and the admin overview (first 12 characters). |
 

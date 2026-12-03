@@ -66,6 +66,16 @@ in the background (a slow mail server never delays the visitor).
 **Quote questionnaire** (`POST /api/quotes`): same pattern; every answer is
 length-limited and HTML-escaped before it reaches the email.
 
+**Emails** are built from the blocks in
+`gemini-backend/src/services/emailTemplates.ts`, in the site's look: a dark
+hero (eyebrow pill, headline with a colored name, key facts, pill buttons), a
+light section with white cards, a dark footer. They are tables with inline
+styles, so Gmail, Apple Mail and Outlook show them. Outlook for Windows shows
+solid colors, without gradients or rounded corners. The logo and hero
+backgrounds are PNG/JPG files in `gemini-astro/public/img/email/`, loaded from
+`FRONTEND_URL`. The helpers escape every visitor value
+(`emailTemplates.test.ts` checks it).
+
 **AI chat** (`POST /api/ai/chat/stream`):
 
 ```mermaid
