@@ -95,9 +95,9 @@ backups: Railway's database backups (Postgres → **Backups**) need the Pro plan
 |---|---|
 | What | Every table as JSON (`backups/gemini-<date>-<reason>.json.gz`) |
 | Where | Bucket → **Files** → `backups/` (local: `gemini-backend/uploads/backups/`) |
-| When | Before every deploy's migrations (`-pre-migrate`), every 24 h (`-scheduled`), admin **Crear respaldo** (`-manual`) |
+| When | Before every deploy's migrations (`-pre-migrate`: only the columns the database has before migrating), every 24 h (`-scheduled`), admin **Crear respaldo** (`-manual`) |
 | Kept | Newest `BACKUP_KEEP` (14) |
-| Restore | `npm run db:restore`: into an empty database for an exact copy, or into the live one to add back missing rows |
+| Restore | `npm run db:restore`: into an empty database for an exact copy, or into the live one to add back missing rows. Backups from an older version restore too: newer columns get their defaults, removed columns are left out (and listed). |
 
 Railway does not snapshot buckets, so these files live in one place. Now and
 then download a recent one and keep it somewhere private: it contains customer
