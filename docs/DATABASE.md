@@ -1,17 +1,42 @@
 # Database
 
-SQLite through Prisma 5.22. Schema: [`gemini-backend/prisma/schema.prisma`](../gemini-backend/prisma/schema.prisma).
+PostgreSQL through Prisma 5.22: version 18 on Railway and in CI, 17 locally (the schema uses nothing that differs between them). Schema: [`gemini-backend/prisma/schema.prisma`](../gemini-backend/prisma/schema.prisma).
 
-| Environment | File | Journal mode |
+| Environment | Where | `DATABASE_URL` |
 |---|---|---|
-| Production (Fly.io) | `DATABASE_URL` secret, on the `/data` volume | WAL |
-| Local | `gemini-backend/prisma/dev.db` (`DATABASE_URL="file:./dev.db"`, relative to `prisma/`) | DELETE |
+| Production | Railway Postgres service | `${{Postgres.DATABASE_URL}}` (reference variable) |
+| Local | `npm run db:dev` (port 5434, data in `%LOCALAPPDATA%\gemini-software\pgdata`) | `postgresql://postgres:postgres@localhost:5434/gemini` |
+| CI | `postgres:18` service container | set in `.github/workflows/ci.yml` |
+
+## Local database
+
+`npm run db:dev` starts a private PostgreSQL 17 from the `embedded-postgres`
+packages: no Docker, no installer, no admin rights. Leave it running in its own
+terminal (Ctrl+C stops it), or use the VS Code task **Start Local Database**
+(**Start Gemini Backend** starts it first).
+
+```bash
+cd gemini-backend
+npm run db:dev              # first run creates the cluster
+npx prisma migrate deploy   # first run: creates the "gemini" database and tables
+npm run db:seed             # optional sample content (needs ADMIN_PASSWORD)
+```
+
+- Port 5434 so it never clashes with an installed PostgreSQL (5432/5433).
+  Another port: `DEV_DB_PORT=5435 npm run db:dev`.
+- The data lives outside the repository so OneDrive never syncs a running
+  database. Another folder: `DEV_DB_DIR`.
+- The cluster is UTF-8 like Railway's. On Windows, paths with accents (`C:\Users\JOSÉ`)
+  are converted to their short form, which PostgreSQL requires.
+- To browse it: `npm run db:studio`, or any client (TablePlus, DBeaver, pgAdmin)
+  with the URL above.
+- To start from scratch: stop it and delete the data folder.
 
 ## Models
 
 | Model (table) | Holds | Notes |
 |---|---|---|
-| `User` (`users`) | Admin accounts | `role`: `ADMIN` or `EDITOR`. Password hashed with bcrypt. |
+| `User` (`users`) | Admin accounts | `role`: `ADMIN` or `EDITOR`. Password hashed with bcrypt. Login ignores capitals in the email. |
 | `Project` (`projects`) | Portfolio | `tags`, `results` are JSON strings; `longDescription` is JSON content blocks (or legacy HTML). `published`, `featured`, `order` drive the site. |
 | `ProjectImage` (`project_images`) | Gallery images | `onDelete: Cascade` with the project. First image (lowest `order`) is the cover. |
 | `Service` (`services`) | Service cards | `features` JSON string; `icon` also decides the `/servicios` anchor. |
@@ -21,10 +46,10 @@ SQLite through Prisma 5.22. Schema: [`gemini-backend/prisma/schema.prisma`](../g
 | `ChatMessage` (`chat_messages`) | Messages | `role` `user` / `assistant`; assistant rows record `model`, `latencyMs`, `tokensIn`, `tokensOut`. Cascade with the conversation. |
 | `Testimonial`, `Setting` | Not used yet | |
 
-Indexes (migration `20261201000000_indexes_and_ai_leads`) cover how the data is
-read: published projects by `featured, order`; images by `projectId, order`;
-contacts and quotes by `status, createdAt`; conversations by `status, updatedAt`;
-messages by `conversationId, createdAt`; services by `published, order`.
+Indexes cover how the data is read: published projects by `featured, order`;
+images by `projectId, order`; contacts and quotes by `status, createdAt`;
+conversations by `status, updatedAt`; messages by `conversationId, createdAt`;
+services by `published, order`.
 
 ### Status values
 
@@ -37,117 +62,108 @@ Validated by the API (`src/constants/statuses.ts`) and used by the admin panel
 | quote_requests | `NEW`, `REVIEWING`, `QUOTED`, `WON`, `LOST` | `pending` → `NEW`, `accepted` → `WON`, `rejected` → `LOST` |
 | chat_conversations | `ACTIVE`, `POTENTIAL_LEAD`, `HOT_LEAD`, `CONVERTED`, `CLOSED` | — |
 
-The December 2026 migration rewrote stored rows to the current spellings.
-
 ## Changing the schema
 
 1. Edit `prisma/schema.prisma`.
 2. `cd gemini-backend && npm run db:migrate -- --name short_description`
    creates `prisma/migrations/<timestamp>_short_description/migration.sql`,
-   applies it to `dev.db` and regenerates the client. Read the SQL: SQLite
-   rebuilds a whole table for some changes (renaming, changing types).
+   applies it to the local database and regenerates the client. Read the SQL.
 3. Commit the migration folder with the code that uses it.
-4. CI fails if the schema and migrations disagree. On deploy, the container
-   applies pending migrations before the API starts.
+4. CI fails if the schema and migrations disagree. On deploy, Railway's
+   pre-deploy command (`npm run db:release`) backs up and applies pending
+   migrations before the new version gets traffic; if a migration fails, the
+   deploy stops and the old version keeps running.
 
 Rules:
 
 - **Never run `prisma db push` against production.** It changes tables without
-  recording a migration; the next `migrate deploy` then fails with P3005.
+  recording a migration.
 - Make new columns optional or give them a default, so existing rows are valid.
-- Data fixes go in the same `migration.sql`, after the generated statements
-  (see the status clean-up at the end of the December migration).
-- On Windows, stop the API before `prisma generate` / `db:migrate` if you get
-  `EPERM ... query_engine-windows.dll.node`: the running server holds the file.
+- Data fixes go in the same `migration.sql`, after the generated statements.
+- On Windows, `prisma generate` / `db:migrate` fail with
+  `EPERM ... query_engine-windows.dll.node` while the API runs (it holds that
+  file). Stop the API, run the command, start it again.
 
-## Journal mode (why WAL only in production)
-
-`src/lib/prisma.ts` sets the mode on start-up (`SQLITE_JOURNAL_MODE` overrides):
-
-- **WAL** (production): readers and the writer do not block each other.
-- **DELETE** (development): `prisma migrate` takes an exclusive lock, which in WAL
-  mode fails with `database is locked` whenever another process (your running
-  dev server) has the file open. In production migrations run before the server
-  starts, so WAL is safe there.
-
-In WAL mode the database is three files (`.db`, `.db-wal`, `.db-shm`). Never copy
-only the `.db` file of a live database: use a backup (below).
+The migrations from the SQLite era are kept, unused, in `prisma/sqlite-migrations/`.
 
 ## Backups
 
-`src/services/backup.ts` writes consistent snapshots with SQLite's `VACUUM INTO`
-to `BACKUP_DIR` (`/data/backups` in production, `gemini-backend/backups` locally):
+The project is on Railway's Hobby plan, where the API's own backups are the
+backups: Railway's database backups (Postgres → **Backups**) need the Pro plan.
 
-| When | File suffix |
+| | The API's backups |
 |---|---|
-| Every container start, before migrations | `-pre-migrate.db` |
-| Every `BACKUP_INTERVAL_HOURS` (24) while running | `-scheduled.db` |
-| Admin overview → **Crear respaldo**, or `POST /api/system/backup` | `-manual.db` |
-| `npm run db:backup` (local) | `-manual.db` |
+| What | Every table as JSON (`backups/gemini-<date>-<reason>.json.gz`) |
+| Where | Bucket → **Files** → `backups/` (local: `gemini-backend/uploads/backups/`) |
+| When | Before every deploy's migrations (`-pre-migrate`), every 24 h (`-scheduled`), admin **Crear respaldo** (`-manual`) |
+| Kept | Newest `BACKUP_KEEP` (14) |
+| Restore | `npm run db:restore`: into an empty database for an exact copy, or into the live one to add back missing rows |
 
-Only the newest `BACKUP_KEEP` (14) files are kept. These protect against a bad
-migration or an accidental delete. They live on the same volume as the database,
-so they do not protect against losing the volume. For that:
+Railway does not snapshot buckets, so these files live in one place. Now and
+then download a recent one and keep it somewhere private: it contains customer
+names, emails, phones and password hashes. Never commit one (the repository is
+public).
 
-- **Fly volume snapshots** are taken daily and kept 5 days by default:
-  `fly volumes list -a gemini-backend`, then
-  `fly volumes snapshots list <volume-id>`.
-- **Off-site copy**: download a backup now and then (keep it private: it
-  contains customer contact details and password hashes):
+On the Pro plan, also turn on Postgres → **Backups** → **Daily** and **Weekly**:
+one-click restores of the whole database to a past day.
 
-  ```bash
-  fly ssh console -a gemini-backend -C "ls -lh /data/backups"
-  fly ssh sftp get /data/backups/<file>.db ./gemini-prod-<date>.db -a gemini-backend
-  ```
+## Restoring
 
-- Continuous replication to object storage (Litestream + Tigris) is the next
-  step if the business needs point-in-time recovery; see
-  [DEPLOYMENT.md](DEPLOYMENT.md#next-improvements).
-
-### Restoring a backup in production
-
-Point the API at a copy instead of overwriting the live file:
-
-```bash
-fly ssh console -a gemini-backend -C "cp /data/backups/<file>.db /data/restored.db"
-fly secrets set DATABASE_URL=file:/data/restored.db -a gemini-backend   # restarts the machine
-```
-
-Check the site and the admin panel. The previous database file is untouched, so
-going back is the same command with the old path. Migrations newer than the
-backup run automatically on that restart.
-
-### Looking at production data safely
-
-Download a backup (above) and open it locally, never the live file:
+Download the file from the bucket (or use its name), then:
 
 ```bash
 cd gemini-backend
-DATABASE_URL="file:/absolute/path/gemini-prod-<date>.db" npx prisma studio
+# into the local database (DATABASE_URL in .env)
+npm run db:restore -- C:\Users\me\Downloads\gemini-2026-12-02_09-00-00-scheduled.json.gz
 ```
 
-## Adopting a database created with `db push`
+Into production: the database has no public address until you give it one.
 
-If production was ever created with `prisma db push`, it has tables but no
-`_prisma_migrations` history and `migrate deploy` fails with **P3005**. The
-container entrypoint handles this: it compares the database with the first
-migration and, only if they are identical, marks that migration as applied and
-continues (`/api/health` then reports `"migrations": "baselined"`). If the
-schemas differ it changes nothing and the API starts with `"migrations":
-"failed"`. To resolve by hand:
+1. Postgres → **Settings → Networking → TCP Proxy**, port `5432`. Its
+   `DATABASE_PUBLIC_URL` variable now resolves.
+2. From Git Bash, with the Railway CLI linked to the project
+   (`npm i -g @railway/cli`, `railway login`, `railway link`):
+   ```bash
+   railway run -s Postgres -- bash -c 'DATABASE_URL="$DATABASE_PUBLIC_URL" npm run db:restore -- <file>'
+   ```
+3. Remove the TCP proxy.
+
+`db:restore` inserts rows whose id is missing and skips the rest, then prints
+a table with the counts before and after. It never deletes or overwrites.
+
+**Whole database back to a backup's state:** restore into an empty database.
+In the project, **Create → Database → PostgreSQL** (a second service), then run
+the steps above against it with `npx prisma migrate deploy` before
+`npm run db:restore`. Point the API's `DATABASE_URL` at it
+(`${{<new service name>.DATABASE_URL}}`) and delete the old database service
+once the site looks right.
+
+## Looking at production data
+
+- Postgres → **Data**: browse tables, run queries, edit a value. Careful:
+  changes are live.
+- Read-only habits: download an API backup and restore it into the local
+  database, then browse it with `npm run db:studio`.
+
+## Moving data from the old SQLite database
+
+The API used SQLite on Fly.io until December 2026. `scripts/sqlite-to-dataset.mjs`
+reads a SQLite file (read-only) and writes the same JSON format as the backups,
+fixing old values on the way (dates stored as numbers, `0/1` booleans, old
+status spellings):
 
 ```bash
-fly ssh console -a gemini-backend
-cd /app
-./node_modules/.bin/prisma migrate diff --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema.prisma --script
-# Review the differences, back up, then fix the schema or mark migrations:
-./node_modules/.bin/prisma migrate resolve --applied 20260128162231_init
-./node_modules/.bin/prisma migrate deploy
+cd gemini-backend
+flyctl ssh sftp get /data/database.db ./old.db -a gemini-backend   # Git Bash: prefix MSYS_NO_PATHCONV=1
+npm run db:from-sqlite -- ./old.db ./old-dataset.json.gz
+npm run db:restore -- ./old-dataset.json.gz
 ```
+
+Running it again later only adds the rows created since.
 
 ## Personal data
 
 `contacts`, `quote_requests` and `chat_conversations` hold names, emails,
 phones and free text from visitors. Deleting a record in the admin panel removes
-it from the database; copies remain in backups until they rotate out
-(`BACKUP_KEEP` days with daily backups).
+it from the database; copies remain in backups until they rotate out (the
+newest 14 API backups are kept).

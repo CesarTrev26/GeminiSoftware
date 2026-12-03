@@ -1,5 +1,8 @@
 # Checks every push and pull request. Nothing here deploys or touches
 # production data (the frontend build only reads the public API).
+#
+# Railway ("Wait for CI" on the backend service) and Vercel deploy main only
+# after these checks pass.
 name: CI
 
 on:
@@ -22,8 +25,23 @@ jobs:
     defaults:
       run:
         working-directory: gemini-backend
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: gemini
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     env:
-      DATABASE_URL: file:./ci.db
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/gemini
+      SHADOW_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/gemini_shadow
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -36,9 +54,22 @@ jobs:
       - run: npx prisma validate
       - name: Schema and migrations are in sync
         # Fails when schema.prisma was changed without creating a migration
-        run: npx prisma migrate diff --from-migrations prisma/migrations --to-schema-datamodel prisma/schema.prisma --shadow-database-url "file:./ci-shadow.db" --exit-code
+        run: |
+          echo "CREATE DATABASE gemini_shadow;" | npx prisma db execute --url "$DATABASE_URL" --stdin
+          npx prisma migrate diff --from-migrations prisma/migrations --to-schema-datamodel prisma/schema.prisma --shadow-database-url "$SHADOW_DATABASE_URL" --exit-code
       - name: Migrations apply to an empty database
         run: npx prisma migrate deploy
+      - name: A backup restores into a fresh database
+        # Seed sample content, back it up, restore it into a second empty
+        # database: proves the backup format still matches the schema
+        env:
+          ADMIN_PASSWORD: ci-only-password-123
+          RESTORE_URL: postgresql://postgres:postgres@localhost:5432/gemini_restore
+        run: |
+          npm run db:seed
+          npm run db:backup ci
+          DATABASE_URL="$RESTORE_URL" npx prisma migrate deploy
+          DATABASE_URL="$RESTORE_URL" npm run db:restore -- "$(ls -1 uploads/backups/*.json.gz | tail -n 1)"
       - run: npm run lint
       - run: npm run type-check
       - run: npm test

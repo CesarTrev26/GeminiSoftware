@@ -1,6 +1,6 @@
 # API reference
 
-Base URL: `https://gemini-backend.fly.dev/api` (production),
+Base URL: `https://api.geminisoftware.mx/api` (production, Railway),
 `http://localhost:3001/api` (local).
 
 ## Conventions
@@ -88,7 +88,7 @@ configured, schedules a site rebuild.
 |---|---|---|---|
 | POST | `/upload` | ADMIN, EDITOR | `multipart/form-data`, field `image` (JPG, PNG, GIF, WebP; ≤ 5 MB; 413 if bigger). Writes WebP variants at 400/800/1200/1920 px (EXIF rotation applied). → `{url, responsive:{sm, md, lg, original}}` with paths like `/uploads/projects/<name>-<time>-<rand>.webp` |
 | DELETE | `/upload/:filename` | ADMIN, EDITOR | Deletes a file and its variants |
-| GET | `/uploads/projects/<file>` (no `/api`) | — | The files, cached for a year (names are unique) |
+| GET | `/uploads/projects/<file>` (no `/api`) | — | The files, streamed from the bucket; cached for a year (names are unique), `ETag` / `304` supported. Nothing outside `projects/` is served. |
 
 ## AI assistant
 
@@ -133,6 +133,6 @@ deltas; clients should render `done` as the final version.
 | Method | Path | Auth | Description |
 |---|---|---|---|
 | GET | `/stats` | ADMIN, EDITOR | Counts: projects (total/published/featured/in progress), services, and contacts/quotes/conversations by status |
-| GET | `/system/status` | ADMIN, EDITOR | Version, uptime, database (size, journal mode, last migration), backups, uploads, email, site rebuild and AI state |
+| GET | `/system/status` | ADMIN, EDITOR | Version, uptime, database (engine, size, last migration), backups, uploads (`storage`: `bucket` or `disk`, files, bytes), email, site rebuild and AI state |
 | POST | `/system/backup` | ADMIN | Creates a database backup now |
 | POST | `/system/test-email` | ADMIN | Opens an SMTP session to check credentials |

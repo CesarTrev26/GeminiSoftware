@@ -15,8 +15,7 @@ const DUMMY_HASH = bcrypt.hashSync('not-a-real-password', 10);
 // ============================================
 export const login = async (req: Request, res: Response) => {
   try {
-    // Not lowercased: SQLite compares case-sensitively and existing accounts
-    // may have been created with capitals
+    // Stored emails may have capitals: exact match first, then ignoring case
     const email = typeof req.body?.email === 'string' ? req.body.email.trim() : '';
     const password = typeof req.body?.password === 'string' ? req.body.password : '';
     
@@ -27,8 +26,10 @@ export const login = async (req: Request, res: Response) => {
       });
     }
     
-    const user = await prisma.user.findUnique({ where: { email } });
-    
+    const user =
+      (await prisma.user.findUnique({ where: { email } })) ??
+      (await prisma.user.findFirst({ where: { email: { equals: email, mode: 'insensitive' } } }));
+
     if (!user) {
       await bcrypt.compare(password, DUMMY_HASH);
       return res.status(401).json({
@@ -187,13 +188,20 @@ export const updatePassword = async (req: AuthRequest, res: Response) => {
 // ============================================
 // SEED ADMIN USER (called on startup)
 // ============================================
+// Creates ADMIN_EMAIL's account when it does not exist (first start, or to
+// regain access with a new address). Never with the public default password
+// in production.
 export const seedAdminUser = async () => {
   try {
-    const existingAdmin = await prisma.user.findUnique({
-      where: { email: config.admin.email },
+    const existingAdmin = await prisma.user.findFirst({
+      where: { email: { equals: config.admin.email, mode: 'insensitive' } },
     });
-    
+
     if (!existingAdmin) {
+      if (config.isProduction && config.admin.isDefaultPassword) {
+        console.warn(`⚠️  No account for ADMIN_EMAIL (${config.admin.email}) and ADMIN_PASSWORD is not set: none was created.`);
+        return;
+      }
       const hashedPassword = await bcrypt.hash(config.admin.password, 10);
       
       await prisma.user.create({

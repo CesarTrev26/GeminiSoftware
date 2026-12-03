@@ -4,7 +4,7 @@
 const envUrl = import.meta.env.PUBLIC_API_URL as string | undefined;
 
 export const API_URL = (
-  envUrl || (import.meta.env.DEV ? 'http://localhost:3001/api' : 'https://gemini-backend.fly.dev/api')
+  envUrl || (import.meta.env.DEV ? 'http://localhost:3001/api' : 'https://api.geminisoftware.mx/api')
 ).replace(/\/+$/, '');
 
 /** Backend origin without the /api suffix. Uploaded images are served from here. */

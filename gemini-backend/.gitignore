@@ -48,3 +48,6 @@ prisma/migrations/**/*.sql
 
 # Secrets
 secrets.txt
+
+# Local PostgreSQL (npm run db:dev)
+.pgdata/

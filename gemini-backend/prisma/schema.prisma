@@ -1,8 +1,8 @@
-// Gemini Software database (SQLite). See docs/DATABASE.md.
+// Gemini Software database (PostgreSQL on Railway). See docs/DATABASE.md.
 //
 // Conventions:
-// - Lists (tags, results, features, pages…) are stored as JSON strings because
-//   SQLite has no array type. Controllers parse/serialize them.
+// - Lists (tags, results, features, pages…) are stored as JSON text (a legacy of
+//   the SQLite years). Controllers parse/serialize them.
 // - Status columns are plain strings. The allowed values live in
 //   src/constants/statuses.ts and are validated by the API.
 // - Every schema change needs a migration: `npm run db:migrate -- --name <change>`.
@@ -13,7 +13,7 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 

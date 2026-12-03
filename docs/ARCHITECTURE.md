@@ -8,19 +8,21 @@ flowchart TB
     SITE[Astro site<br/>prerendered pages + 3 on-demand routes]
     ADMIN[/admin<br/>static shell, JS app/]
   end
-  subgraph Fly.io["Fly.io · app gemini-backend (1 machine)"]
-    API[Express API<br/>Node 22]
-    VOL[(Volume /data<br/>SQLite · uploads · backups)]
-    API --- VOL
+  subgraph Railway["Railway project"]
+    API[Express API<br/>Node 22 · api.geminisoftware.mx]
+    PG[(Postgres)]
+    BUCKET[(Storage Bucket<br/>projects/ · backups/)]
+    API --- PG
+    API --- BUCKET
   end
   BROWSER[Visitor's browser] --> SITE
-  BROWSER -->|forms, chat, search| API
+  BROWSER -->|forms, chat, search, images| API
   TEAM[Team] --> ADMIN -->|JWT| API
   SITE -->|build time: GET projects/services| API
   API --> GEMINI[Google Gemini API]
   API --> SMTP[Hostinger SMTP]
   API -. optional deploy hook .-> SITE
-  GH[GitHub Actions] -->|flyctl deploy| API
+  GH[GitHub Actions CI] -.->|checks gate| API
   GH -.->|checks| SITE
 ```
 
@@ -28,10 +30,11 @@ flowchart TB
 |---|---|---|
 | Website | `gemini-astro/src/pages`, `components`, `scripts` | Vercel (static files + serverless functions) |
 | Admin panel | `gemini-astro/src/pages/admin.astro`, `src/scripts/admin/*` | Vercel (static); talks to the API from the browser |
-| API | `gemini-backend/src` | Fly.io, Docker image from `gemini-backend/Dockerfile` |
-| Database | `gemini-backend/prisma/schema.prisma` | SQLite file on the Fly volume `/data` |
-| Uploaded images | `gemini-backend/src/routes/uploadRoutes.ts` | `/data/uploads/projects`, served at `/uploads/...` |
-| Backups | `gemini-backend/src/services/backup.ts` | `/data/backups` |
+| API | `gemini-backend/src` | Railway, Docker image from `gemini-backend/Dockerfile` |
+| Database | `gemini-backend/prisma/schema.prisma` | Railway Postgres |
+| File storage | `gemini-backend/src/services/storage.ts` | Railway Storage Bucket (S3 API); a local folder in development |
+| Uploaded images | `gemini-backend/src/routes/uploadRoutes.ts`, `services/uploads.ts` | Bucket `projects/`, streamed by the API at `/uploads/projects/...` |
+| Backups | `gemini-backend/src/services/backup.ts`, `services/dataset.ts` | Bucket `backups/`, plus Railway's own Postgres backups |
 
 ## How a page gets its data
 
@@ -88,28 +91,28 @@ streaming endpoint is not available. Details: [AI.md](AI.md).
 `Authorization: Bearer`. Edits to projects or services clear the assistant's
 catalog cache and (optionally) schedule a site rebuild.
 
-## Start-up of the API container
+## A deploy of the API
 
-`gemini-backend/docker-entrypoint.sh`, on every machine start:
-
-1. creates `/data/uploads/projects` and `/data/backups`;
-2. backs up the database (`VACUUM INTO`);
-3. runs `prisma migrate deploy` (and adopts a database created with
-   `prisma db push` if its schema matches the first migration);
-4. starts `node dist/server.js`, which switches SQLite to WAL mode, seeds the
-   first admin if missing, schedules daily backups and warms the AI catalog.
-
-Migrations run here and not in Fly's `release_command` because release
-machines do not mount volumes: a migration there never reached the real
-database.
+1. Railway builds `gemini-backend/Dockerfile` once CI passed on the commit.
+2. **Pre-deploy** (`npm run db:release`, separate container, same variables
+   and private network): backs up every table to the bucket, then
+   `prisma migrate deploy`. A failure stops the deploy; the old version keeps
+   serving.
+3. The new container starts `node dist/server.js`: seeds the first admin if
+   missing, schedules daily backups, warms the AI catalog.
+4. Railway calls `/api/health` (database query) and switches traffic once it
+   answers 200. The old container gets `SIGTERM`: it finishes requests in
+   flight and pending lead emails, then closes the database.
 
 ## Design decisions
 
 | Decision | Reason |
 |---|---|
-| SQLite on a Fly volume | One small machine, low write volume, zero database cost. WAL mode + `busy_timeout` handle concurrent reads; backups are cheap file copies. Move to Postgres only with several machines. |
-| One `PrismaClient` (`src/lib/prisma.ts`) | Several clients mean several connection pools on one SQLite file, which produced "database is locked". |
-| Prisma CLI in `dependencies` | The container runs `prisma migrate deploy`; with the CLI pruned, `npx` downloaded the latest major version, which is not compatible. |
+| Railway (Postgres + Bucket) instead of Fly.io (SQLite on a volume) | Dashboard for logs, tables and files; managed database backups; deploys from GitHub without a CLI; migrations before traffic with automatic stop on failure. Moved December 2026. |
+| Files behind a small `Storage` interface (`services/storage.ts`) | Same code for the bucket (production) and a folder (development, tests). The bucket is private: the API streams images with a one-year cache, so their URLs (`/uploads/projects/...`) never changed. |
+| Backups as JSON (`services/dataset.ts`) | Portable between databases (it moved the SQLite data to Postgres), readable, restorable into any copy of the schema, checked in CI on every push. On the Hobby plan they are the only backups (Railway's database backups need Pro). |
+| One `PrismaClient` (`src/lib/prisma.ts`) | Each client opens its own connection pool. |
+| Prisma CLI in `dependencies` | The pre-deploy step runs `prisma migrate deploy` from the image; with the CLI pruned, `npx` would download the latest major version, which is not compatible. |
 | React only for chat and search, loaded on intent | Keeps the initial JS small (~10 KB gzipped). The three.js hero loads after the page. |
 | Streaming chat over SSE | Text appears as it is written instead of after the whole answer (first words after ~2 s in testing). |
 | Lead analysis in the background | Never slows the reply; structured JSON from the model, keyword heuristic as fallback. |

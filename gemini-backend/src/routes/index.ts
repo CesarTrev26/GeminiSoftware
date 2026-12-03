@@ -27,20 +27,16 @@ router.use('/', uploadRoutes);
 router.get('/stats', authenticate, authorize('ADMIN', 'EDITOR'), getStats);
 
 /**
- * Health check used by Fly.io and the deploy workflow. 503 when the database
- * cannot be queried, so a broken deploy is noticed instead of serving errors.
+ * Health check used by Railway before switching traffic to a new deploy.
+ * 503 when the database cannot be queried.
  */
 export async function health(_req: Request, res: Response) {
   const database = await pingDatabase();
-  // A failed migration keeps answering 200 (the rest of the API still works),
-  // but reports "degraded" so the deploy workflow and the admin panel flag it
-  const migrationsOk = config.migrationsStatus !== 'failed';
   res.status(database ? 200 : 503).json({
     success: database,
-    status: database && migrationsOk ? 'ok' : 'degraded',
+    status: database ? 'ok' : 'degraded',
     message: database ? 'Gemini Software API is running' : 'Database unavailable',
     database: database ? 'ok' : 'error',
-    migrations: config.migrationsStatus,
     version: config.version,
     uptimeSeconds: Math.round(process.uptime()),
     timestamp: new Date().toISOString(),

@@ -1,46 +1,34 @@
-// System status for the admin panel: database, backups, uploads, email and AI.
-import fs from 'fs';
+// System status for the admin panel: database, backups, file storage, email,
+// site republishing and AI.
 import { Request, Response } from 'express';
 import { config } from '../config';
-import { pingDatabase, prisma } from '../lib/prisma';
+import { databaseSize, pingDatabase, prisma } from '../lib/prisma';
 import { aiStatus } from '../services/ai/gemini';
 import { backupDatabase, listBackups } from '../services/backup';
 import { mailStatus, verifyMail } from '../services/mailer';
 import { rebuildStatus } from '../services/siteRebuild';
-import { uploadsDir, uploadsSize } from '../services/uploads';
+import { storage } from '../services/storage';
+import { uploadsSize } from '../services/uploads';
 
-/** Set by server.ts at startup. */
+/** When this process started (module load). */
 export const startupState = {
   startedAt: new Date().toISOString(),
-  journalMode: null as string | null,
-};
-
-const fileSize = (file: string | null) => {
-  try {
-    return file && fs.existsSync(file) ? fs.statSync(file).size : null;
-  } catch {
-    return null;
-  }
 };
 
 export const getSystemStatus = async (_req: Request, res: Response) => {
   try {
-    const [dbOk, migrations] = await Promise.all([
+    const [dbOk, sizeBytes, migrations, storageOk, backups, uploads] = await Promise.all([
       pingDatabase(),
+      databaseSize(),
       prisma
-        .$queryRawUnsafe<Array<{ migration_name: string; finished_at: unknown }>>(
-          'SELECT migration_name, finished_at FROM _prisma_migrations ORDER BY started_at DESC LIMIT 1',
+        .$queryRawUnsafe<Array<{ migration_name: string }>>(
+          'SELECT migration_name FROM _prisma_migrations WHERE finished_at IS NOT NULL ORDER BY started_at DESC LIMIT 1',
         )
         .catch(() => []),
+      storage.check(),
+      listBackups().catch(() => []),
+      uploadsSize().catch(() => ({ files: 0, bytes: 0 })),
     ]);
-    const backups = listBackups();
-    let writable = false;
-    try {
-      fs.accessSync(uploadsDir, fs.constants.W_OK);
-      writable = true;
-    } catch {
-      writable = false;
-    }
 
     res.json({
       success: true,
@@ -51,8 +39,8 @@ export const getSystemStatus = async (_req: Request, res: Response) => {
         uptimeSeconds: Math.round(process.uptime()),
         database: {
           ok: dbOk,
-          journalMode: startupState.journalMode,
-          sizeBytes: fileSize(config.paths.databaseFile),
+          engine: 'postgresql',
+          sizeBytes,
           lastMigration: migrations[0]?.migration_name ?? null,
         },
         backups: {
@@ -61,7 +49,7 @@ export const getSystemStatus = async (_req: Request, res: Response) => {
           latest: backups[0] ?? null,
           keep: config.backups.keep,
         },
-        uploads: { writable, onVolume: uploadsDir.startsWith('/data'), ...uploadsSize() },
+        uploads: { storage: storage.kind, writable: storageOk, ...uploads },
         email: { ...mailStatus, host: config.email.host },
         site: { autoRebuild: rebuildStatus.enabled, ...rebuildStatus },
         ai: {
@@ -84,9 +72,6 @@ export const getSystemStatus = async (_req: Request, res: Response) => {
 export const runBackup = async (_req: Request, res: Response) => {
   try {
     const backup = await backupDatabase('manual');
-    if (!backup) {
-      return res.status(400).json({ success: false, message: 'La base de datos no es un archivo SQLite local' });
-    }
     return res.json({ success: true, data: backup, message: 'Respaldo creado' });
   } catch (error) {
     console.error('Manual backup error:', error);

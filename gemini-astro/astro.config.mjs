@@ -10,7 +10,7 @@ import { loadEnv } from 'vite';
 // discover them. Ask the API for the slugs at build time; if it is
 // unreachable the build continues without them.
 const env = loadEnv(process.env.NODE_ENV || 'production', process.cwd(), 'PUBLIC_');
-const apiUrl = (env.PUBLIC_API_URL || 'https://gemini-backend.fly.dev/api').replace(/\/+$/, '');
+const apiUrl = (env.PUBLIC_API_URL || 'https://api.geminisoftware.mx/api').replace(/\/+$/, '');
 let projectPages = [];
 try {
   const response = await fetch(apiUrl + '/projects', { signal: AbortSignal.timeout(10000) });

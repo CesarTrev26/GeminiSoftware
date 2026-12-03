@@ -4,34 +4,48 @@
 
 All settings are read in [`src/config/index.ts`](../gemini-backend/src/config/index.ts).
 Locally they come from `gemini-backend/.env` (template: `.env.example`); in
-production from Fly.io secrets (`fly secrets set`) and the `[env]` block of
-`fly.toml`. Secrets override `[env]`.
+production from the Railway service's **Variables** (a change is applied with
+**Deploy**). Variables set in the environment win over `.env`.
 
 ### Server
 
 | Variable | Default | Description |
 |---|---|---|
-| `NODE_ENV` | `development` | `production` on Fly (set in `fly.toml`). Turns on WAL, hides stack traces, uses the production site URL. |
-| `PORT` | `3001` | |
+| `NODE_ENV` | `development` | `production` on Railway. Hides stack traces, uses the production site URL. |
+| `PORT` | `3001` | Railway sets it; leave it unset there. |
 | `FRONTEND_URL` (or `SITE_URL`) | `https://geminisoftware.mx` in production, `http://localhost:4321` otherwise | Links in emails and in the assistant's answers; always allowed by CORS. |
 | `CORS_ORIGIN` (or `CORS_ORIGINS`) | localhost 4321-4323 and 3000 | Comma-separated browser origins. `*.vercel.app` and, outside production, any `localhost` port are allowed too. |
-| `APP_VERSION` | `FLY_IMAGE_REF` or `dev` | Shown by `/api/health`; CI passes the commit SHA as a build argument. |
+| `APP_VERSION` | `RAILWAY_GIT_COMMIT_SHA` or `dev` | Shown by `/api/health` and the admin overview (first 12 characters). |
 
-### Storage
+### Database and files
 
 | Variable | Default | Description |
 |---|---|---|
-| `DATABASE_URL` | — (required) | `file:./dev.db` locally (relative to `prisma/`); in production a file on `/data`. |
-| `DATA_DIR` | `/data` if it exists, else the backend folder | Base for the next two. |
-| `UPLOAD_DIR` | `$DATA_DIR/uploads` | Uploaded images; served at `/uploads`. |
-| `BACKUP_DIR` | `$DATA_DIR/backups` | Database snapshots. |
-| `BACKUPS` | `true` | `false` disables the scheduled backups (pre-migration ones still run). |
-| `BACKUP_KEEP` | `14` | Newest files kept. |
+| `DATABASE_URL` | — (required) | PostgreSQL URL. Railway: `${{Postgres.DATABASE_URL}}`. Local: `postgresql://postgres:postgres@localhost:5434/gemini` (`npm run db:dev`). |
+| `S3_BUCKET` | — | Bucket name. Railway: `${{Bucket.BUCKET}}`. |
+| `S3_ENDPOINT` | — | Railway: `${{Bucket.ENDPOINT}}`. |
+| `S3_REGION` | `auto` | Railway: `${{Bucket.REGION}}`. |
+| `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | — | Railway: `${{Bucket.ACCESS_KEY_ID}}`, `${{Bucket.SECRET_ACCESS_KEY}}`. |
+| `S3_FORCE_PATH_STYLE` | `false` | `true` only for buckets whose Credentials tab says path-style. |
+| `STORAGE_DIR` (or `UPLOAD_DIR`) | `gemini-backend/uploads` | Folder used when the four `S3_*` values above are not all set (development). In production the API warns: a container's disk is wiped on every deploy. |
+| `BACKUPS` | `true` | `false` disables the scheduled backups (pre-deploy ones still run). |
+| `BACKUP_KEEP` | `14` | Newest backup files kept. |
 | `BACKUP_INTERVAL_HOURS` | `24` | |
-| `SQLITE_JOURNAL_MODE` | `WAL` in production, `DELETE` otherwise | See [DATABASE.md](DATABASE.md#journal-mode-why-wal-only-in-production). |
-| `RUN_MIGRATIONS` | `true` | Container only: `false` skips backup + `migrate deploy` on start. |
 | `MAX_FILE_SIZE` | `5242880` (5 MB) | Upload limit. |
 | `PRISMA_LOG_QUERIES` | `false` | `true` logs every SQL query. |
+
+The AWS SDK's own names (`AWS_S3_BUCKET_NAME`, `AWS_ENDPOINT_URL`,
+`AWS_REGION`/`AWS_DEFAULT_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`)
+and the bucket's plain names (`BUCKET`, `ENDPOINT`, `REGION`, `ACCESS_KEY_ID`,
+`SECRET_ACCESS_KEY`) work too, so Railway's "insert variables" presets need no
+renaming.
+
+### Local database (`npm run db:dev`)
+
+| Variable | Default | Description |
+|---|---|---|
+| `DEV_DB_PORT` | `5434` | |
+| `DEV_DB_DIR` | `%LOCALAPPDATA%\gemini-software\pgdata` (Windows), `~/.local/share/gemini-software/pgdata` | Data folder. Keep it out of OneDrive/Dropbox. |
 
 ### Admin accounts
 
@@ -88,8 +102,9 @@ See [AI.md](AI.md#configuration) for details.
 ### Start-up warnings
 
 The API prints a `⚠️` line at start for: missing or short `JWT_SECRET`, missing
-`ADMIN_PASSWORD`, missing SMTP credentials, missing `GEMINI_API_KEY`, and TLS
-verification turned off. Read them in `fly logs` after each deploy.
+`ADMIN_PASSWORD`, missing SMTP credentials, missing `GEMINI_API_KEY`, no bucket
+in production, and TLS verification turned off. Read them in the Railway deploy
+logs after each deploy.
 
 ## Website (`gemini-astro`)
 
@@ -98,7 +113,7 @@ anyone. Never put secrets here.
 
 | Variable | Where | Description |
 |---|---|---|
-| `PUBLIC_API_URL` | `.env` (local), `.env.production` (build) | API base, e.g. `https://gemini-backend.fly.dev/api`. Read in `src/lib/config.ts`. |
+| `PUBLIC_API_URL` | `.env` (local), `.env.production` (build) | API base: `https://api.geminisoftware.mx/api` in production. Read in `src/lib/config.ts` and `astro.config.mjs`. |
 | `PUBLIC_SITE_URL` | same | Canonical site URL. |
 | `PUBLIC_GA_ID` | `.env.production` | Google Analytics 4 id (the tag itself is in `BaseLayout.astro`). |
 

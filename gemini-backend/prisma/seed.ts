@@ -53,9 +53,9 @@ const projects = [
         </ul>`,
         card2Title: 'Backend Robusto',
         card2Content: `<ul>
-          <li>Node.js 20 + Express</li>
-          <li>Prisma ORM + SQLite</li>
-          <li>Google Gemini 2.0 Flash API</li>
+          <li>Node.js 22 + Express</li>
+          <li>Prisma ORM + PostgreSQL</li>
+          <li>Google Gemini API</li>
           <li>JWT Auth + bcrypt</li>
           <li>Sharp + Multer</li>
           <li>Nodemailer</li>
@@ -63,7 +63,7 @@ const projects = [
         card3Title: 'Deployment',
         card3Content: `<ul>
           <li>Frontend: Vercel (SSR)</li>
-          <li>Backend: Fly.io</li>
+          <li>Backend: Railway</li>
           <li>SSL automático</li>
           <li>CI/CD GitHub</li>
           <li>Score 95+ Lighthouse</li>

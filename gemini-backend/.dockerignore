@@ -19,3 +19,6 @@ uploads
 projects-images.zip
 
 *.md
+
+# Local PostgreSQL (npm run db:dev)
+.pgdata/

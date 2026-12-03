@@ -26,7 +26,7 @@ const prisma = new PrismaClient();
 const command = process.argv[2];
 
 // API Configuration
-const API_BASE = process.env.API_URL || 'https://gemini-backend.fly.dev/api';
+const API_BASE = process.env.API_URL || 'https://api.geminisoftware.mx/api';
 
 // Help text
 const helpText = `
