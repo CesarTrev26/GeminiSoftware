@@ -23,7 +23,7 @@
 | Symptom | Where to look | Fix |
 |---|---|---|
 | Chat answers are generic / always the same | Admin → Resumen → Estado del sistema → Asistente IA; or conversation messages marked "respuesta automática" | The model failed. Read the error: retired model → set `GEMINI_MODEL`; 429 → quota; missing key → `GEMINI_API_KEY`. See [AI.md](AI.md#models-checking-and-changing). |
-| No contact/quote/lead emails | Estado del sistema → Correo; Railway logs, lines `[mail]` | "Sin configurar": set `SMTP_USER`/`SMTP_PASS`. Errors: wrong password, or certificate (`SMTP_TLS_REJECT_UNAUTHORIZED`). **Probar correo** checks the login. |
+| No contact/quote/lead emails | Estado del sistema → Correo; Railway logs, lines `[mail]` | `Connection timeout` on Railway: SMTP is blocked on the Hobby plan; set `RESEND_API_KEY` ([setup](DEPLOYMENT.md#email-resend)). `validation_error … not verified`: finish the domain's DNS records in Resend. "Sin configurar": no `RESEND_API_KEY` nor `SMTP_USER`/`SMTP_PASS`. Locally with SMTP: wrong password, or certificate (`SMTP_TLS_REJECT_UNAUTHORIZED`). **Probar correo** checks without sending. |
 | Too many lead emails | — | Railway variable `LEAD_ALERT_LEVEL=HOT_LEAD`. |
 | Estado del sistema → Imágenes: "Sin bucket" | Railway → `gemini-backend` → Variables | Add the `S3_*` references to the bucket ([DEPLOYMENT.md](DEPLOYMENT.md#2-the-api-service)); images uploaded meanwhile are lost on the next deploy. |
 | Estado del sistema → Imágenes: "Sin acceso" | Logs, lines `[storage]` / `[uploads]` | Wrong bucket credentials or bucket deleted: check the references point at the right bucket. |

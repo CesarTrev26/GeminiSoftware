@@ -83,8 +83,7 @@ Order: database and bucket first, then the API, then data, then the domain.
    JWT_SECRET=
    ADMIN_EMAIL=
    ADMIN_PASSWORD=
-   SMTP_USER=
-   SMTP_PASS=
+   RESEND_API_KEY=
    EMAIL_FROM=Gemini Software <contact@geminisoftware.mx>
    GEMINI_API_KEY=
    ```
@@ -98,6 +97,7 @@ Order: database and bucket first, then the API, then data, then the domain.
    when `ADMIN_PASSWORD` is set). A restore never duplicates it: rows from a
    backup that belong to a user with the same email are attached to the
    existing account.
+   Email needs `RESEND_API_KEY`: see [Email (Resend)](#email-resend) below.
 4. Deploy. In the deploy logs, the pre-deploy step prints
    `All migrations have been successfully applied`, then the API prints
    `storage: Railway bucket`. Open `https://<generated domain>/api/health`:
@@ -130,6 +130,34 @@ Order: database and bucket first, then the API, then data, then the domain.
 
 **Settings → Branches → Add rule** for `main`: require the `CI` checks to pass
 before merging.
+
+## Email (Resend)
+
+Railway's Hobby plan blocks outgoing SMTP (ports 25, 465, 587, 2525), so the API
+sends email through Resend's HTTPS API instead. The free plan allows 3,000
+emails a month, 100 a day. The inbox stays at Hostinger: Resend only sends.
+
+1. Create an account at [resend.com](https://resend.com) (a personal one, not
+   an employer's).
+2. **Domains → Add Domain** → `geminisoftware.mx`.
+3. Add every record Resend shows in Cloudflare → `geminisoftware.mx` → **DNS**,
+   exactly as shown, **DNS only**. They usually are a DKIM TXT at
+   `resend._domainkey` and an MX plus an SPF TXT at `send`. They live on those
+   subdomains: the root domain's MX and SPF records (Hostinger's inbox) do not
+   change. Do not edit or delete existing records.
+4. Wait until Resend shows the domain as **Verified** (usually minutes, up to
+   72 hours).
+5. **API Keys → Create API Key**: permission **Sending access**, domain
+   `geminisoftware.mx`. Copy the key.
+6. Railway → API service → **Variables** → `RESEND_API_KEY` = the key. Railway
+   redeploys.
+7. Admin → **Estado del sistema → Probar correo**, then send a real test (for
+   example the chat form). The logs show `[mail] Sent "…" via resend`.
+
+`EMAIL_FROM` must use the verified domain. The `SMTP_*` variables can stay:
+while `RESEND_API_KEY` is set they are not used to send, but `SMTP_USER` is
+still a default recipient of contact and quote notifications (unless
+`NOTIFY_EMAILS` is set).
 
 ## Automatic republishing
 
@@ -184,7 +212,8 @@ Postgres → **Backups → Restore** (whole database to that day), or the API's 
 Railway Hobby plan: $5 a month, which includes $5 of usage. A small Node API
 plus a small Postgres usually fits in that. Bucket storage is $0.015 per GB a
 month, its own traffic is free; images served to visitors go through the API and
-count as service egress. Vercel stays on its current plan.
+count as service egress. Vercel stays on its current plan. Resend's free plan
+covers the site's email (3,000 a month).
 
 ## History: Fly.io (until December 2026)
 

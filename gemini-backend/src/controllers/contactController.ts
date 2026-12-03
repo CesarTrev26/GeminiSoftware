@@ -4,7 +4,7 @@ import { config } from '../config';
 import { CONTACT_STATUSES, normalizeStatus } from '../constants/statuses';
 import { prisma } from '../lib/prisma';
 import { AuthRequest } from '../middleware/auth';
-import { box, button, buttons, field, formatDateTime, layout, mailto, quote, tel } from '../services/emailTemplates';
+import { actions, button, card, formatDateTime, layout, link, mailto, note, paragraph, quote, rows, steps, tel } from '../services/emailTemplates';
 import { sendMail } from '../services/mailer';
 import { cleanString, escapeHtml, isEmail, whatsappNumber } from '../utils/text';
 
@@ -74,48 +74,76 @@ interface NewContact {
 }
 
 async function notifyNewContact(contact: NewContact): Promise<void> {
-  const details = [
-    field('Nombre', contact.name),
-    field('Correo', mailto(contact.email), true),
-    contact.phone ? field('Teléfono', tel(contact.phone), true) : '',
-    field('Servicio de interés', contact.service),
-  ].join('');
+  const firstName = contact.name.split(' ')[0];
+  const service = contact.service || 'Consulta general';
 
   await sendMail({
     to: config.email.recipients.forms,
     replyTo: contact.email,
-    subject: `🚀 Nuevo contacto: ${contact.name} - ${contact.service || 'Consulta general'}`,
+    subject: `🚀 Nuevo contacto: ${contact.name} - ${service}`,
     html: layout({
       preheader: contact.message.slice(0, 120),
-      title: '💬 Nuevo contacto',
-      subtitle: 'Formulario de contacto del sitio',
+      eyebrow: 'Nuevo contacto · Formulario del sitio',
+      title: ['Nuevo mensaje de ', { accent: contact.name }],
+      lead: `${service}. Si respondes a este correo, la respuesta le llega directo a ${firstName}.`,
+      hero: actions(
+        button(`mailto:${contact.email}`, 'Responder por correo'),
+        contact.phone ? button(`https://wa.me/${whatsappNumber(contact.phone)}`, 'WhatsApp', 'whatsapp') : '',
+        button(`${config.adminUrl}#contactos/${encodeURIComponent(contact.id)}`, 'Ver en el panel', 'ghost'),
+      ),
       body: [
-        box('Información del cliente', details),
-        box('Mensaje', quote(contact.message), '#003799'),
-        buttons(
-          contact.phone ? button(`https://wa.me/${whatsappNumber(contact.phone)}`, 'WhatsApp', '#128C7E') : '',
-          button(`mailto:${contact.email}`, 'Responder por correo', '#003799'),
-          button(`${config.adminUrl}#contactos/${encodeURIComponent(contact.id)}`, 'Ver en el panel', '#01183D'),
+        card('Mensaje', quote(contact.message)),
+        card(
+          'Datos de contacto',
+          rows([
+            ['Nombre', contact.name],
+            ['Correo', mailto(contact.email), true],
+            ['Teléfono', contact.phone ? tel(contact.phone) : null, true],
+            ['Servicio', service],
+          ]),
         ),
-        `<p style="margin:16px 0 0;color:#6b7280;font-size:12px;text-align:center;">Recibido el ${formatDateTime()}</p>`,
+        note(`Recibido el ${escapeHtml(formatDateTime())}`),
       ].join(''),
+      audience: 'team',
     }),
   });
 
-  // Confirmation for the visitor (same text as before)
+  // Confirmation for the visitor. It never repeats their message: anyone can
+  // type someone else's address in the form.
+  const whatsappUrl = `https://wa.me/${whatsappNumber(config.company.whatsapp)}`;
   await sendMail({
     to: contact.email,
     subject: '¡Gracias por contactar a Gemini Software!',
     html: layout({
-      preheader: 'Recibimos tu mensaje y te contactaremos en menos de 24 horas.',
-      title: '¡Gracias por contactarnos!',
-      body: `
-        <p style="margin:0 0 14px;font-size:16px;">Hola <strong>${escapeHtml(contact.name)}</strong>,</p>
-        <p style="margin:0 0 14px;font-size:16px;">Hemos recibido tu mensaje y nos pondremos en contacto contigo en menos de 24 horas.</p>
-        <p style="margin:0 0 14px;font-size:16px;">Si tienes alguna urgencia, no dudes en contactarnos directamente por WhatsApp:</p>
-        ${buttons(button(`https://wa.me/${whatsappNumber(config.company.whatsapp)}`, `WhatsApp: ${config.company.whatsapp}`, '#25D366'))}
-        <p style="margin:18px 0 0;color:#6b7280;font-size:14px;">Saludos cordiales,<br>El equipo de <strong>Gemini Software</strong></p>`,
-      footerNote: `${config.company.city} · ${config.siteUrl.replace(/^https?:\/\//, '')}`,
+      preheader: 'Recibimos tu mensaje y te responderemos en menos de 24 horas.',
+      eyebrow: 'Mensaje recibido',
+      title: ['¡Gracias, ', { accent: firstName }, '!'],
+      lead: 'Recibimos tu mensaje y te responderemos en menos de 24 horas.',
+      hero: actions(button(whatsappUrl, 'Escríbenos por WhatsApp', 'whatsapp'), button(`${config.siteUrl}/portfolio`, 'Ver proyectos', 'ghost')),
+      body: [
+        card(
+          'Lo que sigue',
+          steps([
+            ['Revisamos tu mensaje', 'Lo leemos con calma para entender lo que necesitas.'],
+            [
+              'Te respondemos en menos de 24 horas',
+              contact.phone ? 'Por correo o al teléfono que nos dejaste.' : 'Por correo, a esta misma dirección.',
+            ],
+            ['Platicamos de tu proyecto', 'Resolvemos tus dudas y te proponemos el siguiente paso.'],
+          ]),
+        ),
+        card(
+          '¿Tienes prisa?',
+          paragraph('Escríbenos directo, con gusto te atendemos:') +
+            rows([
+              ['WhatsApp', link(whatsappUrl, config.company.whatsapp), true],
+              ['Correo', mailto(config.company.email), true],
+              ['Horario', config.company.hours],
+            ]),
+        ),
+        note('Saludos,<br>El equipo de <strong>Gemini Software</strong>'),
+      ].join(''),
+      audience: 'visitor',
     }),
   });
 }
