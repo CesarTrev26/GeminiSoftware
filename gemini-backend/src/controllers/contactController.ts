@@ -4,7 +4,7 @@ import { config } from '../config';
 import { CONTACT_STATUSES, normalizeStatus } from '../constants/statuses';
 import { prisma } from '../lib/prisma';
 import { AuthRequest } from '../middleware/auth';
-import { actions, button, card, formatDateTime, layout, mailto, note, paragraph, quote, rows, steps, tel } from '../services/emailTemplates';
+import { actions, button, card, formatDateTime, layout, link, mailto, note, paragraph, quote, rows, steps, tel } from '../services/emailTemplates';
 import { sendMail } from '../services/mailer';
 import { cleanString, escapeHtml, isEmail, whatsappNumber } from '../utils/text';
 
@@ -136,7 +136,7 @@ async function notifyNewContact(contact: NewContact): Promise<void> {
           '¿Tienes prisa?',
           paragraph('Escríbenos directo, con gusto te atendemos:') +
             rows([
-              ['WhatsApp', `<a href="${escapeHtml(whatsappUrl)}" style="color:#0a5cff;text-decoration:none;">${escapeHtml(config.company.whatsapp)}</a>`, true],
+              ['WhatsApp', link(whatsappUrl, config.company.whatsapp), true],
               ['Correo', mailto(config.company.email), true],
               ['Horario', config.company.hours],
             ]),

@@ -73,8 +73,16 @@ light section with white cards, a dark footer. They are tables with inline
 styles, so Gmail, Apple Mail and Outlook show them. Outlook for Windows shows
 solid colors, without gradients or rounded corners. The logo and hero
 backgrounds are PNG/JPG files in `gemini-astro/public/img/email/`, loaded from
-`FRONTEND_URL`. The helpers escape every visitor value
-(`emailTemplates.test.ts` checks it).
+`FRONTEND_URL`.
+
+- **Phones:** columns wrap by themselves on a narrow screen, so the layout fits
+  even in apps that drop the `<style>` block (Gmail with a non-Google account).
+- **Dark mode:** Apple Mail, Outlook and Samsung Mail use the email's own dark
+  version (the site's dark surfaces). Gmail recolors emails itself; white text
+  on the hero is protected so it stays white in Gmail for iPhone. The
+  comment at the top of `emailTemplates.ts` explains how.
+- **Tests:** `emailTemplates.test.ts` checks that every visitor value is
+  escaped and that every light surface has a dark-mode rule.
 
 **AI chat** (`POST /api/ai/chat/stream`):
 
